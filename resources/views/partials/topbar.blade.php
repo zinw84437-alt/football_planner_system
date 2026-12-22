@@ -1,0 +1,118 @@
+@php
+    $user = auth()->user();
+    $displayName = $user?->full_name ?? $user?->name ?? 'Guest User';
+    $displayEmail = $user?->email ?? ' ';
+    $displayRole = ucfirst($user?->role ?? 'Member');
+    $initials = mb_strtoupper(mb_substr(trim($displayName), 0, 2));
+@endphp
+
+<header class="topbar">
+    <div class="topbar-left">
+        <button id="sidebarToggleBtn" type="button" class="topbar-menu-btn">
+            ☰
+        </button>
+
+        <div class="topbar-title-group">
+            <h1
+                class="topbar-title"
+                data-my="@yield('page-title-my', 'ပင်မစာမျက်နှာ')"
+                data-en="@yield('page-title-en', 'Overview')"
+            >
+                @yield('page-title', 'ပင်မစာမျက်နှာ')
+            </h1>
+            @hasSection('page-subtitle')
+                <p class="topbar-subtitle">@yield('page-subtitle')</p>
+            @endif
+        </div>
+    </div>
+
+    <div class="topbar-actions">
+        <div class="ui-lang-dropdown" data-lang-dropdown>
+            <button type="button" class="ui-lang-trigger">
+                <span>🌐</span>
+                <span class="ui-lang-current">မြန်မာ</span>
+                <span>▾</span>
+            </button>
+            <div class="ui-lang-menu" hidden>
+                <button
+                    type="button"
+                    class="ui-lang-option is-selected"
+                    data-lang-option="my"
+                >
+                    မြန်မာ
+                </button>
+                <button
+                    type="button"
+                    class="ui-lang-option"
+                    data-lang-option="en"
+                >
+                    English
+                </button>
+            </div>
+        </div>
+
+        <div class="profile-menu-wrap" data-profile-menu>
+            <button type="button" class="profile-trigger">
+                <span class="profile-avatar">{{ $initials }}</span>
+                <span class="profile-trigger-name">{{ $displayName }}</span>
+                <span>▾</span>
+            </button>
+
+            <div class="profile-dropdown" hidden>
+                <div class="profile-dropdown-header">
+                    <span class="profile-avatar">{{ $initials }}</span>
+                    <div class="profile-dropdown-meta">
+                        <strong>{{ $displayName }}</strong>
+                        <span class="profile-dropdown-email">
+                            {{ $displayEmail }}
+                        </span>
+                        <span class="profile-dropdown-role">
+                            {{ $displayRole }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="profile-dropdown-divider"></div>
+
+                <div class="profile-dropdown-group">
+                    <button
+                        type="button"
+                        class="profile-dropdown-item profile-theme-toggle-btn"
+                        aria-checked="false"
+                    >
+                        <span
+                            class="profile-item-label"
+                            data-my="အလင်းစနစ်"
+                            data-en="Light Mode"
+                        >
+                            အလင်းစနစ်
+                        </span>
+                        <span class="profile-theme-switch"></span>
+                    </button>
+
+                    @auth
+                        <a href="#profile" class="profile-dropdown-item">
+                            <span
+                                class="profile-item-label"
+                                data-my="ပရိုဖိုင်"
+                                data-en="Profile"
+                            >
+                                ပရိုဖိုင်
+                            </span>
+                        </a>
+                    @else
+                        <a href="#login" class="profile-dropdown-item">
+                            <span
+                                class="profile-item-label"
+                                data-my="ဝင်ရောက်ရန်"
+                                data-en="Sign in"
+                            >
+                                ဝင်ရောက်ရန်
+                            </span>
+                        </a>
+                    @endauth
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
