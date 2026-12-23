@@ -13,10 +13,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('team_profile', function (Blueprint $table) {
-            $table->charset = 'utf8mb4';
-            $table->collation = 'utf8mb4_unicode_ci';
-            $table->engine = 'InnoDB';
-
             $table->unsignedTinyInteger('id')->primary()->default(1);
             $table->string('team_name', 120)->default('ကျွန်ုပ်တို့အသင်း');
             $table->string('team_logo', 255)->nullable();

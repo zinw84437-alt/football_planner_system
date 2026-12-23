@@ -13,9 +13,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('match_injuries', function (Blueprint $table) {
-            $table->charset = 'utf8mb4';
-            $table->collation = 'utf8mb4_unicode_ci';
-            $table->engine = 'InnoDB';
 
             $table->id();
             $table->foreignId('player_id')->nullable()->constrained('players')->nullOnDelete();

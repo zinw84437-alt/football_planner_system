@@ -12,9 +12,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('match_schedule_notifications', function (Blueprint $table) {
-            $table->charset = 'utf8mb4';
-            $table->collation = 'utf8mb4_unicode_ci';
-            $table->engine = 'InnoDB';
 
             $table->id();
             $table->enum('match_type', ['fixture', 'competition']);
