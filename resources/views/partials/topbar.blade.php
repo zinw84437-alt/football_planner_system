@@ -1,8 +1,8 @@
 @php
     $user = auth()->user();
-    $displayName = $user?->full_name ?? $user?->name ?? 'Guest User';
-    $displayEmail = $user?->email ?? ' ';
-    $displayRole = ucfirst($user?->role ?? 'Member');
+    $displayName = $user ? $user->getDisplayName() : 'Guest User';
+    $displayEmail = $user?->email ?? 'guest@ucsh.edu.mm';
+    $displayRole = $user ? ucfirst((string) $user->role) : 'Fan (Guest)';
     $initials = mb_strtoupper(mb_substr(trim($displayName), 0, 2));
 @endphp
 
@@ -91,17 +91,30 @@
                     </button>
 
                     @auth
-                        <a href="#profile" class="profile-dropdown-item">
-                            <span
-                                class="profile-item-label"
-                                data-my="ပရိုဖိုင်"
-                                data-en="Profile"
+                        <form
+                            method="POST"
+                            action="{{ route('logout') }}"
+                            class="profile-logout-form"
+                        >
+                            @csrf
+                            <button
+                                type="submit"
+                                class="profile-dropdown-item profile-logout-btn"
                             >
-                                ပရိုဖိုင်
-                            </span>
-                        </a>
+                                <span
+                                    class="profile-item-label"
+                                    data-my="ထွက်ရန်"
+                                    data-en="Sign out"
+                                >
+                                    ထွက်ရန်
+                                </span>
+                            </button>
+                        </form>
                     @else
-                        <a href="#login" class="profile-dropdown-item">
+                        <a
+                            href="{{ route('login') }}"
+                            class="profile-dropdown-item"
+                        >
                             <span
                                 class="profile-item-label"
                                 data-my="ဝင်ရောက်ရန်"
