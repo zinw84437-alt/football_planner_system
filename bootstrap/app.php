@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Application bootstrap and middleware registration.
+ *
+ * @category Bootstrap
+ * @package  FootballPlannerSystem
+ * @author   Football Planner Team
+ */
+
+use App\Http\Middleware\EnsureAuthenticated;
+use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,7 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'planner.auth' => EnsureAuthenticated::class,
+            'role' => RoleMiddleware::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
