@@ -1,0 +1,274 @@
+(function () {
+    "use strict";
+
+    var state = {
+        users: [],
+        players: [],
+        competitionTeams: [],
+        clubName: "Club Team",
+    };
+
+    function getCsrf() {
+        return document.querySelector('meta[name="csrf-token"]')?.content || "";
+    }
+
+    function showStatus(message, isError) {
+        var box = document.getElementById("adminUsersStatus");
+        if (!box) return;
+        box.textContent = message;
+        box.className = "status-msg " + (isError ? "is-error" : "is-success");
+        box.hidden = false;
+    }
+
+    function toggleRoleFields() {
+        var role = document.getElementById("userRole").value;
+        document.getElementById("playerLinkGroup").hidden = role !== "player";
+        document.getElementById("coachTeamGroup").hidden = role !== "coach";
+    }
+
+    function renderSelectOptions(editingUser) {
+        var playerSel = document.getElementById("userPlayerId");
+        var coachSel = document.getElementById("coachTeamRef");
+
+        playerSel.innerHTML = '<option value="">-- Select Player --</option>';
+        state.players.forEach(function (p) {
+            var opt = document.createElement("option");
+            opt.value = p.id;
+            opt.textContent = p.full_name + (p.shirt_number ? " (#" + p.shirt_number + ")" : "");
+            playerSel.appendChild(opt);
+        });
+
+        if (editingUser && editingUser.player_id && editingUser.player_name) {
+            var exists = state.players.some(function (p) {
+                return Number(p.id) === Number(editingUser.player_id);
+            });
+            if (!exists) {
+                var ownOpt = document.createElement("option");
+                ownOpt.value = editingUser.player_id;
+                ownOpt.textContent = editingUser.player_name;
+                playerSel.appendChild(ownOpt);
+            }
+        }
+
+        coachSel.innerHTML = "";
+        var clubOpt = document.createElement("option");
+        clubOpt.value = "club:1";
+        clubOpt.textContent = state.clubName + " (Club Team)";
+        coachSel.appendChild(clubOpt);
+
+        state.competitionTeams.forEach(function (ct) {
+            var opt = document.createElement("option");
+            opt.value = "comp:" + ct.id;
+            opt.textContent = ct.team_name + " (" + ct.competition_name + ")";
+            coachSel.appendChild(opt);
+        });
+    }
+
+    function formatLinkText(u) {
+        if (u.role === "admin") {
+            return "All Access";
+        }
+        if (u.role === "player") {
+            return u.player_name ? u.player_name : "Unlinked";
+        }
+        if (u.coach_comp_team_name) {
+            return u.coach_comp_team_name + " (" + (u.coach_comp_name || "Competition") + ")";
+        }
+        if (u.coach_team_id) {
+            return state.clubName + " (Club)";
+        }
+        return "Unassigned";
+    }
+
+    function renderUsersTable() {
+        var tbody = document.getElementById("usersTableBody");
+        if (!state.users.length) {
+            tbody.innerHTML = '<tr><td colspan="6">No accounts found.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = "";
+        state.users.forEach(function (u) {
+            var tr = document.createElement("tr");
+            var isActive = Number(u.is_active) === 1;
+
+            tr.innerHTML =
+                "<td></td><td></td><td></td><td></td><td></td>" +
+                '<td class="action-btns"></td>';
+
+            tr.children[0].textContent = u.full_name;
+            tr.children[1].textContent = u.email;
+
+            var roleSpan = document.createElement("span");
+            roleSpan.className = "badge-role";
+            roleSpan.textContent = u.role;
+            tr.children[2].appendChild(roleSpan);
+
+            tr.children[3].textContent = formatLinkText(u);
+
+            var statusSpan = document.createElement("span");
+            statusSpan.className = "badge-status " + (isActive ? "is-active" : "is-disabled");
+            statusSpan.textContent = isActive ? "Active" : "Disabled";
+            tr.children[4].appendChild(statusSpan);
+
+            var actions = tr.children[5];
+
+            var editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "btn-sm";
+            editBtn.textContent = "Edit";
+            editBtn.addEventListener("click", function () {
+                startEdit(u);
+            });
+
+            var toggleBtn = document.createElement("button");
+            toggleBtn.type = "button";
+            toggleBtn.className = "btn-sm";
+            toggleBtn.textContent = isActive ? "Disable" : "Enable";
+            toggleBtn.addEventListener("click", function () {
+                toggleUserStatus(u.id, !isActive);
+            });
+
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn-sm btn-danger";
+            delBtn.textContent = "Delete";
+            delBtn.addEventListener("click", function () {
+                deleteUser(u.id);
+            });
+
+            actions.appendChild(editBtn);
+            actions.appendChild(toggleBtn);
+            actions.appendChild(delBtn);
+
+            tbody.appendChild(tr);
+        });
+    }
+
+    function startEdit(u) {
+        document.getElementById("editUserId").value = u.id;
+        document.getElementById("userFullName").value = u.full_name;
+        document.getElementById("userEmail").value = u.email;
+        document.getElementById("userPassword").value = "";
+        document.getElementById("userRole").value = u.role;
+        renderSelectOptions(u);
+        toggleRoleFields();
+
+        if (u.role === "player" && u.player_id) {
+            document.getElementById("userPlayerId").value = u.player_id;
+        }
+        if (u.role === "coach") {
+            var ref = u.coach_competition_team_id
+                ? "comp:" + u.coach_competition_team_id
+                : "club:1";
+            document.getElementById("coachTeamRef").value = ref;
+        }
+
+        document.getElementById("userFormTitle").textContent = "Edit Account";
+        document.getElementById("cancelEditBtn").hidden = false;
+    }
+
+    function resetForm() {
+        document.getElementById("adminUserForm").reset();
+        document.getElementById("editUserId").value = "";
+        document.getElementById("userFormTitle").textContent = "Create Account";
+        document.getElementById("cancelEditBtn").hidden = true;
+        renderSelectOptions(null);
+        toggleRoleFields();
+    }
+
+    async function loadManageData() {
+        var res = await fetch("/api/admin/users", {
+            headers: { "Accept": "application/json" },
+        });
+        if (!res.ok) return;
+        var data = await res.json();
+        state.users = data.users || [];
+        state.players = data.players || [];
+        state.competitionTeams = data.competition_teams || [];
+        state.clubName = data.club_name || "Club Team";
+        renderSelectOptions(null);
+        renderUsersTable();
+    }
+
+    async function toggleUserStatus(id, nextActive) {
+        var res = await fetch("/api/admin/users/" + id + "/status", {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-CSRF-TOKEN": getCsrf(),
+            },
+            body: JSON.stringify({ is_active: nextActive }),
+        });
+        var data = await res.json();
+        if (!res.ok) {
+            showStatus(data.message || "Could not update status.", true);
+            return;
+        }
+        showStatus("Account status updated.", false);
+        loadManageData();
+    }
+
+    async function deleteUser(id) {
+        var res = await fetch("/api/admin/users/" + id, {
+            method: "DELETE",
+            headers: {
+                "Accept": "application/json",
+                "X-CSRF-TOKEN": getCsrf(),
+            },
+        });
+        var data = await res.json();
+        if (!res.ok) {
+            showStatus(data.message || "Could not delete account.", true);
+            return;
+        }
+        showStatus("Account deleted.", false);
+        loadManageData();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        toggleRoleFields();
+        loadManageData();
+
+        document.getElementById("userRole").addEventListener("change", toggleRoleFields);
+        document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
+
+        document.getElementById("adminUserForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var editId = document.getElementById("editUserId").value;
+            var role = document.getElementById("userRole").value;
+            var payload = {
+                full_name: document.getElementById("userFullName").value,
+                email: document.getElementById("userEmail").value,
+                password: document.getElementById("userPassword").value,
+                role: role,
+                player_id: role === "player" ? (document.getElementById("userPlayerId").value || null) : null,
+                coach_team_ref: role === "coach" ? document.getElementById("coachTeamRef").value : null,
+            };
+
+            var url = editId ? "/api/admin/users/" + editId : "/api/admin/users";
+            var method = editId ? "PUT" : "POST";
+
+            var res = await fetch(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "X-CSRF-TOKEN": getCsrf(),
+                },
+                body: JSON.stringify(payload),
+            });
+
+            var data = await res.json();
+            if (!res.ok) {
+                showStatus(data.message || "Could not save account.", true);
+                return;
+            }
+
+            showStatus(editId ? "Account updated." : "Account created.", false);
+            resetForm();
+            loadManageData();
+        });
+    });
+})();
