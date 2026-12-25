@@ -8,7 +8,7 @@
 
 ## File Paths & Namespaces
 
-- **ServiceInterface:** `app/Services/Contracts/{Name}ServiceInterface.php` -> Namespace: `App\Services\Contracts`
+- **ServiceInterface:** `app/Contracts/Services/{Name}ServiceInterface.php` -> Namespace: `App\Contracts\Services`
 - **Service:** `app/Services/{Name}Service.php` -> Namespace: `App\Services`
 - **DaoInterface:** `app/Daos/Contracts/{Name}DaoInterface.php` -> Namespace: `App\Contracts\Daos`
 - **Dao:** `app/Daos/{Name}Dao.php` -> Namespace: `App\Daos`
@@ -17,7 +17,7 @@
 ## Layer Responsibilities
 
 1. **Controller (HTTP Layer):** Validate requests (`FormRequest`), inject and call `{Name}ServiceInterface` methods only, and return responses/views. Do not put DB queries or heavy business logic in Controllers.
-2. **ServiceInterface & Service:** Declare business contracts in `app/Services/Contracts/{Name}ServiceInterface.php` and implement business logic/transactions in `app/Services/{Name}Service.php` using `{Name}DaoInterface`.
+2. **ServiceInterface & Service:** Declare business contracts in `app/Contracts/Services/{Name}ServiceInterface.php` and implement business logic/transactions in `app/Services/{Name}Service.php` using `{Name}DaoInterface`.
 3. **DaoInterface & Dao:** Declare data access contracts in `app/Daos/Contracts/{Name}DaoInterface.php` and implement Eloquent/Query Builder logic in `app/Daos/{Name}Dao.php`.
 4. **AppServiceProvider Binding:** Register every `{Name}DaoInterface` -> `{Name}Dao` and `{Name}ServiceInterface` -> `{Name}Service` inside `register()` in `app/Providers/AppServiceProvider.php`.
 
@@ -25,7 +25,7 @@
 
 - When asked to create a demo function (replace `{Name}` with the target domain/entity name, e.g., `Demo`):
     1. Create `app/Contracts/Daos/{Name}DaoInterface.php` and `app/Daos/{Name}Dao.php`.
-    2. Create `app/Services/Contracts/{Name}ServiceInterface.php` and `app/Services/{Name}Service.php`.
+    2. Create `app/Contracts/Services/{Name}ServiceInterface.php` and `app/Services/{Name}Service.php`.
     3. Bind both interfaces to their concrete classes in `app/Providers/AppServiceProvider.php` (`$this->app->bind(...)`).
     4. Create `FormRequest` (if needed), `Controller`, and `Route`.
 
