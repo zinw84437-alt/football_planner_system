@@ -11,9 +11,13 @@
 namespace App\Providers;
 
 use App\Contracts\Daos\AuthDaoInterface;
+use App\Contracts\Daos\CompetitionDaoInterface;
+use App\Contracts\Services\AuthServiceInterface;
+use App\Contracts\Services\CompetitionServiceInterface;
 use App\Daos\AuthDao;
+use App\Daos\CompetitionDao;
 use App\Services\AuthService;
-use App\Services\Contracts\AuthServiceInterface;
+use App\Services\CompetitionService;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -29,6 +33,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(AuthDaoInterface::class, AuthDao::class);
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
+
+        $this->app->bind(
+            CompetitionDaoInterface::class,
+            CompetitionDao::class
+        );
+        $this->app->bind(
+            CompetitionServiceInterface::class,
+            CompetitionService::class
+        );
     }
 
     /**
