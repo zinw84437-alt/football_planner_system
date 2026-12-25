@@ -19,9 +19,9 @@ use App\Daos\ClubSettingsDao;
 use App\Services\AdminUserService;
 use App\Services\AuthService;
 use App\Services\ClubSettingsService;
-use App\Services\Contracts\AdminUserServiceInterface;
+use App\Contracts\Services\AdminUserServiceInterface;
 use App\Services\Contracts\AuthServiceInterface;
-use App\Services\Contracts\ClubSettingsServiceInterface;
+use App\Contracts\Services\ClubSettingsServiceInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**

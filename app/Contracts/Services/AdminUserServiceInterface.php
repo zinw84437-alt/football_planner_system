@@ -8,7 +8,7 @@
  * @author   Football Planner Team
  */
 
-namespace App\Services\Contracts;
+namespace App\Contracts\Services;
 
 /**
  * SystemName : Football Planner System

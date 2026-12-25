@@ -11,7 +11,7 @@
 namespace App\Services;
 
 use App\Contracts\Daos\ClubSettingsDaoInterface;
-use App\Services\Contracts\ClubSettingsServiceInterface;
+use App\Contracts\Services\ClubSettingsServiceInterface;
 use Illuminate\Http\UploadedFile;
 
 /**

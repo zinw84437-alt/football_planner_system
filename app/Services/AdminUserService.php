@@ -12,7 +12,7 @@ namespace App\Services;
 
 use App\Contracts\Daos\AdminUserDaoInterface;
 use App\Contracts\Daos\ClubSettingsDaoInterface;
-use App\Services\Contracts\AdminUserServiceInterface;
+use App\Contracts\Services\AdminUserServiceInterface;
 use Illuminate\Support\Facades\Hash;
 
 /**
