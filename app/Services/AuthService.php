@@ -12,7 +12,7 @@ namespace App\Services;
 
 use App\Contracts\Daos\AuthDaoInterface;
 use App\Models\User;
-use App\Services\Contracts\AuthServiceInterface;
+use App\Contracts\Services\AuthServiceInterface;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
