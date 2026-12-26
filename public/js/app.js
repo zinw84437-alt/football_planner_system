@@ -130,6 +130,15 @@
                 return;
             }
 
+            var passBtn = e.target.closest(".password-toggle-btn");
+            if (passBtn) {
+                var input = passBtn.parentElement.querySelector(".password-input");
+                if (input) {
+                    input.type = input.type === "password" ? "text" : "password";
+                }
+                return;
+            }
+
             closeMenus();
         });
     });
