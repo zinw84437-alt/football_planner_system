@@ -10,6 +10,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\Daos\AdminUserDaoInterface;
 use App\Contracts\Daos\AuthDaoInterface;
 use App\Contracts\Daos\SquadDaoInterface;
 use App\Contracts\Services\SquadServiceInterface;
