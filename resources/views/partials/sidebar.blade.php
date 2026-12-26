@@ -12,7 +12,7 @@
             <span aria-hidden="true">⌂</span>
             <span class="sidebar-link-label" data-my="ပင်မစာမျက်နှာ" data-en="Overview">ပင်မစာမျက်နှာ</span>
         </a>
-        <a href="#fixtures" class="sidebar-link">
+        <a href="{{ route('fixtures.index') }}" class="sidebar-link {{ request()->routeIs('fixtures.index') ? 'is-active' : '' }}">
             <span aria-hidden="true">⚽</span>
             <span class="sidebar-link-label" data-my="ပွဲစဉ်နှင့် ရလဒ်များ" data-en="Fixtures & Results">ပွဲစဉ်နှင့် ရလဒ်များ</span>
         </a>
@@ -24,7 +24,7 @@
             <span aria-hidden="true">◉</span>
             <span class="sidebar-link-label" data-my="လေ့ကျင့်ရေး" data-en="Training">လေ့ကျင့်ရေး</span>
         </a>
-        <a href="#league" class="sidebar-link">
+        <a href="{{ route('fixtures.index') }}#standings" class="sidebar-link">
             <span aria-hidden="true">♛</span>
             <span class="sidebar-link-label" data-my="အမှတ်ပေးဇယား" data-en="League Table">အမှတ်ပေးဇယား</span>
         </a>
