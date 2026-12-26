@@ -27,7 +27,7 @@
             </span>
         </a>
 
-        @if (in_array($role, ['admin', 'coach', 'player'], true))
+        @if ($role === 'admin')
             <a
                 href="{{ route('competitions.index') }}"
                 class="sidebar-link {{ request()->routeIs('competitions.index') ? 'is-active' : '' }}"

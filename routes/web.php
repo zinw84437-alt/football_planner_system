@@ -70,8 +70,14 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
         '/api/club-settings/logo',
         [ClubSettingsController::class, 'uploadLogo']
     )->name('api.settings.logo');
+});
 
-    // Competitions & Squad Assignment Management (Module 5 - Admin & Coach)
+Route::middleware(['planner.auth', 'role:admin'])->group(function () {
+    // Competitions & Squad Assignment Management (Module 5 - Admin Only)
+    Route::get('/competitions', [CompetitionController::class, 'index'])
+        ->name('competitions.index');
+    Route::get('/api/competitions', [CompetitionController::class, 'list'])
+        ->name('api.competitions.list');
     Route::post('/api/competitions', [CompetitionController::class, 'store'])
         ->name('api.competitions.store');
     Route::put(
@@ -99,16 +105,6 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
         [CompetitionController::class, 'removePlayer']
     )->name('api.competitions.squad.remove');
 });
-
-Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(
-    function () {
-        // Competitions & Squad Assignment View (Module 5 - All Members)
-        Route::get('/competitions', [CompetitionController::class, 'index'])
-            ->name('competitions.index');
-        Route::get('/api/competitions', [CompetitionController::class, 'list'])
-            ->name('api.competitions.list');
-    }
-);
 
 Route::middleware(['planner.auth', 'role:player'])->group(function () {
     Route::get('/api/rbac/player-area', function () {
