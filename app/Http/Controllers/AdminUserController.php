@@ -12,7 +12,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAdminUserRequest;
 use App\Http\Requests\UpdateAdminUserRequest;
-use App\Services\Contracts\AdminUserServiceInterface;
+use App\Contracts\Services\AdminUserServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

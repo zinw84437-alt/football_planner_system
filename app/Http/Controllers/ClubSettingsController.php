@@ -12,7 +12,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateClubSettingsRequest;
 use App\Http\Requests\UploadClubLogoRequest;
-use App\Services\Contracts\ClubSettingsServiceInterface;
+use App\Contracts\Services\ClubSettingsServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
