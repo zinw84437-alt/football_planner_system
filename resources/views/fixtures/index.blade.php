@@ -6,7 +6,7 @@
 @section('page-title-en', 'Fixtures, Results & Match Events')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/pages/fixtures.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/pages/fixtures.css') }}?v={{ filemtime(public_path('css/pages/fixtures.css')) }}" />
 @endpush
 
 @push('scripts')
