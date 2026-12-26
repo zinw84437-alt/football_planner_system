@@ -29,7 +29,7 @@
 }
 
 .stat-card {
-    background: var(--surface, #ffffff);
+    background: var(--bg-card);
     border: 1px solid var(--border, #e2e8f0);
     border-radius: 12px;
     padding: 0.9rem 1rem;
@@ -62,7 +62,7 @@
 
 .filter-tab {
     border: 1px solid var(--border, #cbd5e1);
-    background: var(--surface, #ffffff);
+    background: var(--bg-card);
     color: inherit;
     border-radius: 999px;
     padding: 0.42rem 0.9rem;
@@ -82,7 +82,7 @@
     border: 1px solid var(--border, #cbd5e1);
     border-radius: 8px;
     padding: 0.5rem 0.7rem;
-    background: var(--surface, #ffffff);
+    background: var(--bg-card);
     color: inherit;
 }
 
@@ -95,7 +95,7 @@
 }
 
 .squad-table-wrap {
-    background: var(--surface, #ffffff);
+    background: var(--bg-card);
     border: 1px solid var(--border, #e2e8f0);
     border-radius: 12px;
     overflow-x: auto;
@@ -183,7 +183,7 @@
     padding: 0.35rem 0.65rem;
     cursor: pointer;
     border: 1px solid var(--border, #cbd5e1);
-    background: var(--surface, #ffffff);
+    background: var(--bg-card);
     color: inherit;
     font-size: 0.82rem;
 }
@@ -209,7 +209,7 @@
 
 .squad-modal-card {
     width: min(480px, 100%);
-    background: var(--surface, #ffffff);
+    background: var(--bg-card);
     border-radius: 14px;
     padding: 1.25rem;
     display: grid;

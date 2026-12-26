@@ -1,9 +1,12 @@
 @extends('layouts.app')
 
 @section('title', 'Squad & Lineup | Football Planner')
+@section('page-title', 'ကစားသမားများ')
+@section('page-title-my', 'ကစားသမားများ')
+@section('page-title-en', 'Squad & Lineup')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/pages/squad.css') }}" />
+    <link rel="stylesheet" href="{{ asset('css/pages/squad.css') }}?v={{ filemtime(public_path('css/pages/squad.css')) }}" />
 @endpush
 
 @push('scripts')
