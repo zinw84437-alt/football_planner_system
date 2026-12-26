@@ -1,0 +1,259 @@
+.fixtures-page {
+    display: grid;
+    gap: 1.15rem;
+}
+
+.fixtures-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.fixtures-header h1 {
+    margin: 0 0 0.25rem;
+    font-size: 1.4rem;
+}
+
+.fixtures-subtitle {
+    margin: 0;
+    color: var(--text-muted, #64748b);
+    font-size: 0.9rem;
+}
+
+.header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.fixtures-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.fx-tab {
+    border: 1px solid var(--border, #cbd5e1);
+    background: var(--bg-card);
+    color: inherit;
+    border-radius: 999px;
+    padding: 0.45rem 0.95rem;
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.fx-tab.is-active {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #ffffff;
+}
+
+.fixtures-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.filter-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+}
+
+.fx-select,
+.fx-field input,
+.fx-field select,
+.fx-field textarea {
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 8px;
+    padding: 0.48rem 0.7rem;
+    background: var(--bg-card);
+    color: inherit;
+    font: inherit;
+}
+
+.fx-alert {
+    padding: 0.7rem 0.95rem;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.fx-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 12px;
+    overflow-x: auto;
+}
+
+.fx-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.fx-table th,
+.fx-table td {
+    padding: 0.72rem 0.85rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+}
+
+.score-pill {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 8px;
+    background: #0f172a;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.status-scheduled {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.status-completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.fx-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.btn-primary {
+    background: #16a34a;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 0.52rem 0.95rem;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.btn-secondary,
+.btn-sm,
+.btn-danger-sm {
+    border-radius: 7px;
+    padding: 0.35rem 0.68rem;
+    cursor: pointer;
+    border: 1px solid var(--border, #cbd5e1);
+    background: var(--bg-card);
+    color: inherit;
+    font-size: 0.82rem;
+}
+
+.btn-danger-sm {
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+.fx-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    z-index: 60;
+}
+
+.fx-modal[hidden] {
+    display: none;
+}
+
+.fx-modal-card {
+    width: min(520px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--bg-card);
+    border-radius: 14px;
+    padding: 1.2rem;
+    display: grid;
+    gap: 0.95rem;
+}
+
+.fx-modal-wide {
+    width: min(640px, 100%);
+}
+
+.fx-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.fx-modal-header h2 {
+    margin: 0;
+    font-size: 1.08rem;
+}
+
+.btn-icon {
+    border: none;
+    background: transparent;
+    font-size: 1.4rem;
+    cursor: pointer;
+    color: inherit;
+}
+
+.fx-form {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.fx-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.7rem;
+}
+
+.fx-field {
+    display: grid;
+    gap: 0.28rem;
+    font-size: 0.84rem;
+}
+
+.fx-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.events-list {
+    display: grid;
+    gap: 0.45rem;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.event-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.48rem 0.7rem;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 8px;
+    font-size: 0.86rem;
+}

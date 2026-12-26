@@ -14,11 +14,13 @@ use App\Contracts\Daos\AdminUserDaoInterface;
 use App\Contracts\Daos\AuthDaoInterface;
 use App\Contracts\Daos\ClubSettingsDaoInterface;
 use App\Contracts\Daos\CompetitionDaoInterface;
+use App\Contracts\Daos\FixtureDaoInterface;
 use App\Contracts\Daos\SquadDaoInterface;
 use App\Daos\AdminUserDao;
 use App\Daos\AuthDao;
 use App\Daos\ClubSettingsDao;
 use App\Daos\CompetitionDao;
+use App\Daos\FixtureDao;
 use App\Daos\SquadDao;
 use App\Services\AdminUserService;
 use App\Services\AuthService;
@@ -28,7 +30,9 @@ use App\Contracts\Services\AdminUserServiceInterface;
 use App\Contracts\Services\AuthServiceInterface;
 use App\Contracts\Services\ClubSettingsServiceInterface;
 use App\Contracts\Services\CompetitionServiceInterface;
+use App\Contracts\Services\FixtureServiceInterface;
 use App\Contracts\Services\SquadServiceInterface;
+use App\Services\FixtureService;
 use App\Services\SquadService;
 use Illuminate\Support\ServiceProvider;
 
@@ -72,6 +76,12 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(SquadDaoInterface::class, SquadDao::class);
         $this->app->bind(SquadServiceInterface::class, SquadService::class);
+
+        $this->app->bind(FixtureDaoInterface::class, FixtureDao::class);
+        $this->app->bind(
+            FixtureServiceInterface::class,
+            FixtureService::class
+        );
     }
 
     /**

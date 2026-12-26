@@ -9,6 +9,7 @@
  */
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FixtureController;
 use Illuminate\Support\Facades\Route;
 
 // Public / Fan (Guest) Home Page
@@ -43,4 +44,41 @@ Route::middleware(['planner.auth', 'role:player'])->group(function () {
     Route::get('/api/rbac/player-area', function () {
         return response()->json(['area' => 'player']);
     })->name('rbac.player');
+});
+
+// FP-006: Fixtures, Results, Match Events, Standings & Player Stats
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/fixtures', [FixtureController::class, 'index'])
+        ->name('fixtures.index');
+    Route::get('/api/fixtures/overview', [FixtureController::class, 'overview'])
+        ->name('api.fixtures.overview');
+    Route::get(
+        '/api/fixtures/{matchType}/{id}/events',
+        [FixtureController::class, 'events']
+    )->name('api.fixtures.events');
+});
+
+Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
+    Route::post('/api/fixtures', [FixtureController::class, 'store'])
+        ->name('api.fixtures.store');
+    Route::post(
+        '/api/fixtures/batch-schedule',
+        [FixtureController::class, 'batchSchedule']
+    )->name('api.fixtures.batch');
+    Route::put(
+        '/api/fixtures/{matchType}/{id}/result',
+        [FixtureController::class, 'updateResult']
+    )->name('api.fixtures.result');
+    Route::delete(
+        '/api/fixtures/{matchType}/{id}',
+        [FixtureController::class, 'destroy']
+    )->name('api.fixtures.destroy');
+    Route::post(
+        '/api/fixtures/{matchType}/{id}/events',
+        [FixtureController::class, 'storeEvent']
+    )->name('api.fixtures.events.store');
+    Route::delete(
+        '/api/fixtures/events/{eventType}/{eventId}',
+        [FixtureController::class, 'destroyEvent']
+    )->name('api.fixtures.events.destroy');
 });
