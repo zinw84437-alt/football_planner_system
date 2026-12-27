@@ -1,0 +1,238 @@
+.training-page {
+    display: grid;
+    gap: 1.2rem;
+}
+
+.training-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.training-header h1 {
+    margin: 0 0 0.25rem;
+    font-size: 1.4rem;
+}
+
+.training-subtitle {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.training-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 0.85rem;
+}
+
+.tr-stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    display: grid;
+    gap: 0.3rem;
+}
+
+.tr-stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.tr-stat-value {
+    font-size: 1.45rem;
+}
+
+.tr-alert {
+    padding: 0.7rem 0.95rem;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.training-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.tr-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.tr-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.tr-card-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.tr-meta {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+.tr-notes {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.tr-badge {
+    display: inline-block;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.tr-status-scheduled {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.tr-status-completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.tr-status-cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.tr-unread-dot {
+    display: inline-block;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    background: #f59e0b;
+    color: #111827;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.tr-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.2rem;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 0.52rem 0.95rem;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.btn-secondary,
+.btn-sm,
+.btn-danger-sm {
+    border-radius: 7px;
+    padding: 0.35rem 0.68rem;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 0.82rem;
+}
+
+.btn-danger-sm {
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+.tr-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    z-index: 60;
+}
+
+.tr-modal[hidden] {
+    display: none;
+}
+
+.tr-modal-card {
+    width: min(500px, 100%);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem;
+    display: grid;
+    gap: 0.95rem;
+}
+
+.tr-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tr-modal-header h2 {
+    margin: 0;
+    font-size: 1.08rem;
+}
+
+.btn-icon {
+    border: none;
+    background: transparent;
+    font-size: 1.4rem;
+    cursor: pointer;
+    color: var(--text-main);
+}
+
+.tr-form {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.tr-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+}
+
+.tr-field {
+    display: grid;
+    gap: 0.28rem;
+    font-size: 0.84rem;
+}
+
+.tr-field input,
+.tr-field select,
+.tr-field textarea {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.48rem 0.7rem;
+    background: var(--bg-page);
+    color: var(--text-main);
+    font: inherit;
+}
+
+.tr-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}

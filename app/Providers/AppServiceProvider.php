@@ -15,11 +15,13 @@ use App\Contracts\Daos\AuthDaoInterface;
 use App\Contracts\Daos\ClubSettingsDaoInterface;
 use App\Contracts\Daos\CompetitionDaoInterface;
 use App\Contracts\Daos\SquadDaoInterface;
+use App\Contracts\Daos\TrainingNoticeDaoInterface;
 use App\Daos\AdminUserDao;
 use App\Daos\AuthDao;
 use App\Daos\ClubSettingsDao;
 use App\Daos\CompetitionDao;
 use App\Daos\SquadDao;
+use App\Daos\TrainingNoticeDao;
 use App\Services\AdminUserService;
 use App\Services\AuthService;
 use App\Services\ClubSettingsService;
@@ -29,7 +31,9 @@ use App\Contracts\Services\AuthServiceInterface;
 use App\Contracts\Services\ClubSettingsServiceInterface;
 use App\Contracts\Services\CompetitionServiceInterface;
 use App\Contracts\Services\SquadServiceInterface;
+use App\Contracts\Services\TrainingNoticeServiceInterface;
 use App\Services\SquadService;
+use App\Services\TrainingNoticeService;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -72,6 +76,15 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(SquadDaoInterface::class, SquadDao::class);
         $this->app->bind(SquadServiceInterface::class, SquadService::class);
+
+        $this->app->bind(
+            TrainingNoticeDaoInterface::class,
+            TrainingNoticeDao::class
+        );
+        $this->app->bind(
+            TrainingNoticeServiceInterface::class,
+            TrainingNoticeService::class
+        );
     }
 
     /**
