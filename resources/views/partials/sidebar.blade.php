@@ -12,10 +12,12 @@
     </div>
 
     <nav class="sidebar-nav">
-        <a href="{{ url('/') }}" class="sidebar-link {{ request()->is('/') ? 'is-active' : '' }}">
-            <span aria-hidden="true">⌂</span>
-            <span class="sidebar-link-label" data-my="ပင်မစာမျက်နှာ" data-en="Overview">ပင်မစာမျက်နှာ</span>
-        </a>
+        @if ($role !== 'guest')
+            <a href="{{ url('/') }}" class="sidebar-link {{ request()->is('/') ? 'is-active' : '' }}">
+                <span aria-hidden="true">⌂</span>
+                <span class="sidebar-link-label" data-my="ပင်မစာမျက်နှာ" data-en="Overview">ပင်မစာမျက်နှာ</span>
+            </a>
+        @endif
         <a href="{{ route('fans.index') }}" class="sidebar-link {{ request()->routeIs('fans.index') ? 'is-active' : '' }}">
             <span aria-hidden="true">🏟</span>
             <span class="sidebar-link-label" data-my="ပရိသတ် စင်တာ" data-en="Fan Portal">ပရိသတ် စင်တာ</span>
