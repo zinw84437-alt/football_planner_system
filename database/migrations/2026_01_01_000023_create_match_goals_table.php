@@ -70,13 +70,11 @@ return new class () extends Migration {
             $table->index('player_id', 'idx_match_goals_player');
         });
 
-        if (in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql'], true)) {
-            DB::statement(
-                'ALTER TABLE match_goals ADD CONSTRAINT chk_match_goal_match '
-                . 'CHECK ((fixture_id IS NOT NULL AND competition_match_id IS NULL) '
-                . 'OR (fixture_id IS NULL AND competition_match_id IS NOT NULL))'
-            );
-        }
+        DB::statement(
+            'ALTER TABLE match_goals ADD CONSTRAINT chk_match_goal_match '
+            . 'CHECK ((fixture_id IS NOT NULL AND competition_match_id IS NULL) '
+            . 'OR (fixture_id IS NULL AND competition_match_id IS NOT NULL))'
+        );
     }
 
     /**
@@ -92,10 +90,6 @@ return new class () extends Migration {
      */
     private function usesUnsignedIntPrimaryKeys(): bool
     {
-        if (!in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
-            return false;
-        }
-
         $col = DB::selectOne("SHOW COLUMNS FROM `players` LIKE 'id'");
         if (!$col || empty($col->Type)) {
             return false;
