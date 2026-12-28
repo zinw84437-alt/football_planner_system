@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * SystemName : Football Planner System
- * ModuleName : Competition
+ * ModuleName : Competition / Squad
  */
 class Player extends Model
 {
@@ -45,6 +45,7 @@ class Player extends Model
         'availability',
         'availability_note',
         'lineup_role',
+        'is_captain',
         'appearances',
         'goals',
     ];

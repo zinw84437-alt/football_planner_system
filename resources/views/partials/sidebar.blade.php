@@ -53,8 +53,7 @@
                 ပွဲစဉ်နှင့် ရလဒ်များ
             </span>
         </a>
-
-        <a href="#squad" class="sidebar-link">
+        <a href="{{ route('squad.index') }}" class="sidebar-link {{ request()->routeIs('squad.index') ? 'is-active' : '' }}">
             <span aria-hidden="true">♙</span>
             <span class="sidebar-link-label" data-my="ကစားသမားများ" data-en="Players">
                 ကစားသမားများ
