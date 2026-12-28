@@ -210,7 +210,9 @@
                         @if (!empty($club['home_venue']))
                             <span>🏟 {{ $club['home_venue'] }}</span>
                         @endif
-                        <span>🏆 {{ $club['competition'] ?? 'League' }}</span>
+                        @if (!empty($club['competition']))
+                            <span>🏆 {{ $club['competition'] }}</span>
+                        @endif
                     </div>
                 @endif
             </section>

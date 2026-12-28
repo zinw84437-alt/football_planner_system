@@ -401,8 +401,8 @@
 }
 
 .mc-search-input {
-  min-width: 210px;
-  padding: 0.42rem 0.75rem;
+  min-width: 250px;
+  padding: 0.42rem 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg-page);
