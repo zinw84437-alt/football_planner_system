@@ -9,6 +9,7 @@
  */
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PlayerDashboardController;
 use Illuminate\Support\Facades\Route;
 
 // Public / Fan (Guest) Home Page
@@ -43,4 +44,20 @@ Route::middleware(['planner.auth', 'role:player'])->group(function () {
     Route::get('/api/rbac/player-area', function () {
         return response()->json(['area' => 'player']);
     })->name('rbac.player');
+});
+
+// FP-010: Player Dashboard & Editable Personal Profile
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/player', [PlayerDashboardController::class, 'index'])
+        ->name('player.dashboard');
+    Route::get('/api/player/dashboard', [PlayerDashboardController::class, 'data'])
+        ->name('api.player.dashboard');
+    Route::put(
+        '/api/player/profile',
+        [PlayerDashboardController::class, 'updateProfile']
+    )->name('api.player.profile.update');
+    Route::post(
+        '/api/player/notices/{id}/acknowledge',
+        [PlayerDashboardController::class, 'acknowledgeNotice']
+    )->name('api.player.notices.acknowledge');
 });

@@ -12,6 +12,12 @@
             <span aria-hidden="true">⌂</span>
             <span class="sidebar-link-label" data-my="ပင်မစာမျက်နှာ" data-en="Overview">ပင်မစာမျက်နှာ</span>
         </a>
+        @if (in_array(auth()->user()?->role ?? 'guest', ['admin', 'coach', 'player'], true))
+            <a href="{{ route('player.dashboard') }}" class="sidebar-link {{ request()->routeIs('player.dashboard') ? 'is-active' : '' }}">
+                <span aria-hidden="true">🏃</span>
+                <span class="sidebar-link-label" data-my="ကစားသမား ဒိုင်ခွက်" data-en="Player Hub">ကစားသမား ဒိုင်ခွက်</span>
+            </a>
+        @endif
         <a href="#fixtures" class="sidebar-link">
             <span aria-hidden="true">⚽</span>
             <span class="sidebar-link-label" data-my="ပွဲစဉ်နှင့် ရလဒ်များ" data-en="Fixtures & Results">ပွဲစဉ်နှင့် ရလဒ်များ</span>
