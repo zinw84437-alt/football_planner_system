@@ -10,6 +10,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FixtureController;
+use App\Http\Controllers\SquadController;
 use Illuminate\Support\Facades\Route;
 
 // Public / Fan (Guest) Home Page
@@ -44,6 +45,23 @@ Route::middleware(['planner.auth', 'role:player'])->group(function () {
     Route::get('/api/rbac/player-area', function () {
         return response()->json(['area' => 'player']);
     })->name('rbac.player');
+});
+
+// Module 6: Coach Squad & Lineup Management
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/squad', [SquadController::class, 'index'])
+        ->name('squad.index');
+    Route::get('/api/squad', [SquadController::class, 'list'])
+        ->name('api.squad.index');
+});
+
+Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
+    Route::post('/api/squad/players', [SquadController::class, 'store'])
+        ->name('api.squad.store');
+    Route::put('/api/squad/players/{id}', [SquadController::class, 'update'])
+        ->name('api.squad.update');
+    Route::delete('/api/squad/players/{id}', [SquadController::class, 'destroy'])
+        ->name('api.squad.destroy');
 });
 
 // FP-006: Fixtures, Results, Match Events, Standings & Player Stats
