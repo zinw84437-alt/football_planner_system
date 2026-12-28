@@ -9,12 +9,21 @@
     <div class="stat-grid">
         <article class="panel-card">
             <h2 data-my="ကြိုဆိုပါတယ်" data-en="Welcome">ကြိုဆိုပါတယ်</h2>
-            <p
-                data-my="ပွဲစဉ်၊ လေ့ကျင့်ရေးနှင့် ကစားသမားစာရင်းများကို စီမံခန့်ခွဲနိုင်ပါသည်။"
-                data-en="Manage fixtures, training sessions, and squad lists here."
-            >
-                ပွဲစဉ်၊ လေ့ကျင့်ရေးနှင့် ကစားသမားစာရင်းများကို စီမံခန့်ခွဲနိုင်ပါသည်။
-            </p>
+            @auth
+                <p
+                    data-my="ပွဲစဉ်၊ လေ့ကျင့်ရေးနှင့် ကစားသမားစာရင်းများကို စီမံခန့်ခွဲနိုင်ပါသည်။"
+                    data-en="Manage fixtures, training sessions, and squad lists here."
+                >
+                    ပွဲစဉ်၊ လေ့ကျင့်ရေးနှင့် ကစားသမားစာရင်းများကို စီမံခန့်ခွဲနိုင်ပါသည်။
+                </p>
+            @else
+                <p
+                    data-my="တိုက်ရိုက်ပွဲစဉ်၊ ရလဒ်များ၊ အမှတ်ပေးဇယားနှင့် ပရိသတ်သတင်းများကို ကြည့်ရှုနိုင်ပါသည်။"
+                    data-en="Explore live fixtures, results, standings, squads, and fan news."
+                >
+                    တိုက်ရိုက်ပွဲစဉ်၊ ရလဒ်များ၊ အမှတ်ပေးဇယားနှင့် ပရိသတ်သတင်းများကို ကြည့်ရှုနိုင်ပါသည်။
+                </p>
+            @endauth
         </article>
 
         <article class="panel-card">
