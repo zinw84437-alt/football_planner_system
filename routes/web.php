@@ -9,6 +9,7 @@
  */
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SquadController;
 use Illuminate\Support\Facades\Route;
 
@@ -61,4 +62,18 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
         ->name('api.squad.update');
     Route::delete('/api/squad/players/{id}', [SquadController::class, 'destroy'])
         ->name('api.squad.destroy');
+});
+
+// Account Profile Editor (Admin, Coach & Player)
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'index'])
+        ->name('profile.index');
+    Route::get('/api/profile', [ProfileController::class, 'show'])
+        ->name('api.profile.show');
+    Route::put('/api/profile', [ProfileController::class, 'update'])
+        ->name('api.profile.update');
+    Route::post(
+        '/api/profile/avatar',
+        [ProfileController::class, 'uploadAvatar']
+    )->name('api.profile.avatar');
 });

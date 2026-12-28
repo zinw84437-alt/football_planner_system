@@ -53,14 +53,34 @@
 
         <div class="profile-menu-wrap" data-profile-menu>
             <button type="button" class="profile-trigger">
-                <span class="profile-avatar">{{ $initials }}</span>
+                <span class="profile-avatar">
+                    @if (!empty($user?->profile_image))
+                        <img
+                            src="{{ asset($user->profile_image) }}"
+                            alt=""
+                            style="width:100%;height:100%;object-fit:cover;border-radius:999px;"
+                        />
+                    @else
+                        {{ $initials }}
+                    @endif
+                </span>
                 <span class="profile-trigger-name">{{ $displayName }}</span>
                 <span>▾</span>
             </button>
 
             <div class="profile-dropdown" hidden>
                 <div class="profile-dropdown-header">
-                    <span class="profile-avatar">{{ $initials }}</span>
+                    <span class="profile-avatar">
+                        @if (!empty($user?->profile_image))
+                            <img
+                                src="{{ asset($user->profile_image) }}"
+                                alt=""
+                                style="width:100%;height:100%;object-fit:cover;border-radius:999px;"
+                            />
+                        @else
+                            {{ $initials }}
+                        @endif
+                    </span>
                     <div class="profile-dropdown-meta">
                         <strong>{{ $displayName }}</strong>
                         <span class="profile-dropdown-email">
@@ -91,13 +111,16 @@
                     </button>
 
                     @auth
-                        <a href="#profile" class="profile-dropdown-item">
+                        <a
+                            href="{{ route('profile.index') }}"
+                            class="profile-dropdown-item"
+                        >
                             <span
                                 class="profile-item-label"
-                                data-my="ပရိုဖိုင်"
-                                data-en="Profile"
+                                data-my="ပရိုဖိုင် ပြင်ဆင်မည်"
+                                data-en="Edit Profile"
                             >
-                                ပရိုဖိုင်
+                                ပရိုဖိုင် ပြင်ဆင်မည်
                             </span>
                         </a>
                     @else
