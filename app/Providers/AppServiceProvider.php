@@ -13,15 +13,19 @@ namespace App\Providers;
 use App\Contracts\Daos\AdminUserDaoInterface;
 use App\Contracts\Daos\AuthDaoInterface;
 use App\Contracts\Daos\ClubSettingsDaoInterface;
+use App\Contracts\Daos\SquadDaoInterface;
+use App\Contracts\Services\AdminUserServiceInterface;
+use App\Contracts\Services\ClubSettingsServiceInterface;
+use App\Contracts\Services\SquadServiceInterface;
 use App\Daos\AdminUserDao;
 use App\Daos\AuthDao;
 use App\Daos\ClubSettingsDao;
+use App\Daos\SquadDao;
 use App\Services\AdminUserService;
 use App\Services\AuthService;
 use App\Services\ClubSettingsService;
-use App\Contracts\Services\AdminUserServiceInterface;
 use App\Services\Contracts\AuthServiceInterface;
-use App\Contracts\Services\ClubSettingsServiceInterface;
+use App\Services\SquadService;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -37,7 +41,6 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(AuthDaoInterface::class, AuthDao::class);
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
-
         $this->app->bind(
             ClubSettingsDaoInterface::class,
             ClubSettingsDao::class
@@ -52,6 +55,9 @@ class AppServiceProvider extends ServiceProvider
             AdminUserServiceInterface::class,
             AdminUserService::class
         );
+
+        $this->app->bind(SquadDaoInterface::class, SquadDao::class);
+        $this->app->bind(SquadServiceInterface::class, SquadService::class);
     }
 
     /**
