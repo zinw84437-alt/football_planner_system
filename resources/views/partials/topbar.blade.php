@@ -51,6 +51,64 @@
             </div>
         </div>
 
+        @auth
+            <link
+                rel="stylesheet"
+                href="{{ asset('css/pages/notifications.css') }}?v={{ filemtime(public_path('css/pages/notifications.css')) }}"
+            />
+            <script
+                defer
+                src="{{ asset('js/pages/notifications.js') }}?v={{ filemtime(public_path('js/pages/notifications.js')) }}"
+            ></script>
+            <div
+                id="notifBellWrap"
+                class="notif-bell-wrap"
+                data-base-url="{{ url('/') }}"
+            >
+                <button
+                    type="button"
+                    id="notifBellBtn"
+                    class="notif-bell-btn"
+                    aria-label="Notifications"
+                >
+                    <span aria-hidden="true">🔔</span>
+                    <span id="notifBellBadge" class="notif-badge" hidden>0</span>
+                </button>
+
+                <div id="notifPopover" class="notif-popover" hidden>
+                    <div class="notif-popover-head">
+                        <strong data-my="အသိပေးချက်များ" data-en="Notifications">
+                            အသိပေးချက်များ
+                        </strong>
+                        <button
+                            type="button"
+                            id="notifMarkAllBtn"
+                            class="notif-mark-all-btn"
+                            data-my="အားလုံးဖတ်ပြီး"
+                            data-en="Mark All Read"
+                        >
+                            အားလုံးဖတ်ပြီး
+                        </button>
+                    </div>
+                    <div class="notif-cat-bar">
+                        <button type="button" class="notif-cat-btn is-active" data-filter="all">
+                            All
+                        </button>
+                        <button type="button" class="notif-cat-btn" data-filter="match">
+                            Match <span id="notifBadgeMatch">(0)</span>
+                        </button>
+                        <button type="button" class="notif-cat-btn" data-filter="training">
+                            Training <span id="notifBadgeTraining">(0)</span>
+                        </button>
+                        <button type="button" class="notif-cat-btn" data-filter="notice">
+                            Notice <span id="notifBadgeNotice">(0)</span>
+                        </button>
+                    </div>
+                    <div id="notifList" class="notif-list"></div>
+                </div>
+            </div>
+        @endauth
+
         <div class="profile-menu-wrap" data-profile-menu>
             <button type="button" class="profile-trigger">
                 <span class="profile-avatar">{{ $initials }}</span>

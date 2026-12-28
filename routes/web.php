@@ -9,6 +9,7 @@
  */
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 // Public / Fan (Guest) Home Page
@@ -43,4 +44,20 @@ Route::middleware(['planner.auth', 'role:player'])->group(function () {
     Route::get('/api/rbac/player-area', function () {
         return response()->json(['area' => 'player']);
     })->name('rbac.player');
+});
+
+// FP-008: Unified Notification Engine
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get(
+        '/api/notifications',
+        [NotificationController::class, 'index']
+    )->name('api.notifications.index');
+    Route::post(
+        '/api/notifications/read',
+        [NotificationController::class, 'markRead']
+    )->name('api.notifications.read');
+    Route::post(
+        '/api/notifications/read-all',
+        [NotificationController::class, 'markAllRead']
+    )->name('api.notifications.readAll');
 });

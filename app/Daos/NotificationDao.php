@@ -1,0 +1,556 @@
+<?php
+
+/**
+ * Data access implementation for unified match, training, and notice notifications.
+ *
+ * @category Dao
+ * @package  FootballPlannerSystem
+ * @author   Football Planner Team
+ */
+
+namespace App\Daos;
+
+use App\Contracts\Daos\NotificationDaoInterface;
+use App\Models\AnnouncementNotification;
+use App\Models\MatchNotification;
+use App\Models\MatchScheduleNotification;
+use App\Models\TrainingNotification;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * SystemName : Football Planner System
+ * ModuleName : Notifications
+ */
+class NotificationDao implements NotificationDaoInterface
+{
+    /**
+     * Auto-clear notifications for completed or cancelled matches and sessions.
+     */
+    public function clearCompletedNotifications(int $userId): void
+    {
+        $doneFixtures = DB::table('fixtures')
+            ->whereIn('status', ['completed', 'cancelled'])
+            ->pluck('id')
+            ->all();
+
+        if ($doneFixtures !== []) {
+            MatchScheduleNotification::query()
+                ->where('user_id', $userId)
+                ->where('match_type', 'fixture')
+                ->whereIn('match_id', $doneFixtures)
+                ->delete();
+
+            MatchNotification::query()
+                ->where('user_id', $userId)
+                ->where('match_type', 'fixture')
+                ->whereIn('match_id', $doneFixtures)
+                ->delete();
+        }
+
+        if (Schema::hasTable('competition_matches')) {
+            $doneCompMatches = DB::table('competition_matches')
+                ->whereIn('status', ['completed', 'cancelled'])
+                ->pluck('id')
+                ->all();
+
+            if ($doneCompMatches !== []) {
+                MatchScheduleNotification::query()
+                    ->where('user_id', $userId)
+                    ->where('match_type', 'competition')
+                    ->whereIn('match_id', $doneCompMatches)
+                    ->delete();
+
+                MatchNotification::query()
+                    ->where('user_id', $userId)
+                    ->where('match_type', 'competition')
+                    ->whereIn('match_id', $doneCompMatches)
+                    ->delete();
+            }
+        }
+
+        if (Schema::hasTable('training_sessions')) {
+            $doneTraining = DB::table('training_sessions')
+                ->whereIn('status', ['completed', 'cancelled'])
+                ->pluck('id')
+                ->all();
+
+            if ($doneTraining !== []) {
+                TrainingNotification::query()
+                    ->where('user_id', $userId)
+                    ->whereIn('session_id', $doneTraining)
+                    ->delete();
+            }
+        }
+    }
+
+    /**
+     * Sync deduplicated schedule alerts for upcoming fixtures and matches.
+     */
+    public function syncMatchScheduleNotifications(int $userId): void
+    {
+        $now = now();
+        $rows = [];
+
+        $fixtureIds = DB::table('fixtures')
+            ->where('status', 'scheduled')
+            ->where('kickoff', '>=', $now)
+            ->pluck('id');
+
+        foreach ($fixtureIds as $id) {
+            $rows[] = [
+                'match_type' => 'fixture',
+                'match_id' => (int) $id,
+                'user_id' => $userId,
+                'is_read' => false,
+                'created_at' => $now,
+            ];
+        }
+
+        if (Schema::hasTable('competition_matches')) {
+            $compIds = DB::table('competition_matches')
+                ->where('status', 'scheduled')
+                ->where('kickoff', '>=', $now)
+                ->pluck('id');
+
+            foreach ($compIds as $id) {
+                $rows[] = [
+                    'match_type' => 'competition',
+                    'match_id' => (int) $id,
+                    'user_id' => $userId,
+                    'is_read' => false,
+                    'created_at' => $now,
+                ];
+            }
+        }
+
+        if ($rows !== []) {
+            DB::table('match_schedule_notifications')->insertOrIgnore($rows);
+        }
+    }
+
+    /**
+     * Sync deduplicated training alerts for a user.
+     */
+    public function syncTrainingNotifications(int $userId, ?int $teamId): void
+    {
+        if (!Schema::hasTable('training_sessions')) {
+            return;
+        }
+
+        $now = now();
+        $query = DB::table('training_sessions')
+            ->where('status', 'scheduled')
+            ->where('starts_at', '>=', $now);
+
+        if ($teamId !== null) {
+            $query->where('team_id', $teamId);
+        }
+
+        $rows = [];
+        foreach ($query->pluck('id') as $sessionId) {
+            $rows[] = [
+                'session_id' => (int) $sessionId,
+                'user_id' => $userId,
+                'is_read' => false,
+                'created_at' => $now,
+            ];
+        }
+
+        if ($rows !== []) {
+            DB::table('training_notifications')->insertOrIgnore($rows);
+        }
+    }
+
+    /**
+     * Sync deduplicated announcement alerts for a user.
+     */
+    public function syncAnnouncementNotifications(
+        int $userId,
+        string $role,
+        ?int $teamId
+    ): void {
+        if (!Schema::hasTable('news_announcements')) {
+            return;
+        }
+
+        $query = DB::table('news_announcements')
+            ->where('is_published', true);
+
+        if ($role === 'player') {
+            $query->whereIn('target_audience', ['all', 'player', 'team']);
+        } elseif ($role === 'coach') {
+            $query->whereIn('target_audience', ['all', 'coach', 'team']);
+        }
+
+        if ($teamId !== null) {
+            $query->where(function ($q) use ($teamId) {
+                $q->whereNull('team_id')->orWhere('team_id', $teamId);
+            });
+        }
+
+        $now = now();
+        $rows = [];
+        foreach ($query->pluck('id') as $announcementId) {
+            $rows[] = [
+                'announcement_id' => (int) $announcementId,
+                'user_id' => $userId,
+                'is_read' => false,
+                'created_at' => $now,
+            ];
+        }
+
+        if ($rows !== []) {
+            DB::table('announcement_notifications')->insertOrIgnore($rows);
+        }
+    }
+
+    /**
+     * Fetch match schedule notification items for a user.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getMatchScheduleItems(int $userId): array
+    {
+        $items = [];
+
+        $fixtureRows = DB::table('match_schedule_notifications as n')
+            ->join('fixtures as f', 'f.id', '=', 'n.match_id')
+            ->where('n.user_id', $userId)
+            ->where('n.match_type', 'fixture')
+            ->where('f.status', 'scheduled')
+            ->select([
+                'n.match_id',
+                'n.is_read',
+                'n.created_at',
+                'f.home_team',
+                'f.away_team',
+                'f.kickoff',
+                'f.venue',
+                'f.competition',
+            ])
+            ->get();
+
+        foreach ($fixtureRows as $row) {
+            $items[] = [
+                'uid' => 'match_schedule:fixture:' . $row->match_id,
+                'category' => 'match_schedule',
+                'target_type' => 'fixture',
+                'target_id' => (int) $row->match_id,
+                'title' => $row->home_team . ' vs ' . $row->away_team,
+                'subtitle' => 'New fixture scheduled · ' . $row->kickoff,
+                'meta' => $row->venue ?: $row->competition,
+                'is_read' => (bool) $row->is_read,
+                'sort_at' => (string) $row->kickoff,
+                'url' => '/fixtures',
+            ];
+        }
+
+        if (Schema::hasTable('competition_matches')) {
+            $compRows = DB::table('match_schedule_notifications as n')
+                ->join('competition_matches as m', 'm.id', '=', 'n.match_id')
+                ->join('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
+                ->join('competition_teams as at', 'at.id', '=', 'm.away_team_id')
+                ->where('n.user_id', $userId)
+                ->where('n.match_type', 'competition')
+                ->where('m.status', 'scheduled')
+                ->select([
+                    'n.match_id',
+                    'n.is_read',
+                    'm.kickoff',
+                    'm.venue',
+                    'ht.team_name as home_team',
+                    'at.team_name as away_team',
+                ])
+                ->get();
+
+            foreach ($compRows as $row) {
+                $items[] = [
+                    'uid' => 'match_schedule:competition:' . $row->match_id,
+                    'category' => 'match_schedule',
+                    'target_type' => 'competition',
+                    'target_id' => (int) $row->match_id,
+                    'title' => $row->home_team . ' vs ' . $row->away_team,
+                    'subtitle' => 'Competition fixture · ' . $row->kickoff,
+                    'meta' => $row->venue ?: 'Competition Pitch',
+                    'is_read' => (bool) $row->is_read,
+                    'sort_at' => (string) $row->kickoff,
+                    'url' => '/fixtures',
+                ];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetch 24-hour starting-soon match alerts for a user.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getStartingSoonMatchItems(int $userId): array
+    {
+        $now = now();
+        $cutoff = $now->copy()->addHours(24);
+        $items = [];
+
+        $fixtures = DB::table('fixtures as f')
+            ->leftJoin('match_notifications as mn', function ($join) use ($userId) {
+                $join->on('mn.match_id', '=', 'f.id')
+                    ->where('mn.match_type', '=', 'fixture')
+                    ->where('mn.user_id', '=', $userId);
+            })
+            ->where('f.status', 'scheduled')
+            ->whereBetween('f.kickoff', [$now, $cutoff])
+            ->select([
+                'f.id',
+                'f.home_team',
+                'f.away_team',
+                'f.kickoff',
+                'f.venue',
+                'mn.dismissed_kickoff',
+            ])
+            ->get();
+
+        foreach ($fixtures as $row) {
+            $dismissed = $row->dismissed_kickoff !== null
+                && (string) $row->dismissed_kickoff === (string) $row->kickoff;
+            $items[] = [
+                'uid' => 'match_soon:fixture:' . $row->id,
+                'category' => 'match_soon',
+                'target_type' => 'fixture',
+                'target_id' => (int) $row->id,
+                'title' => 'Starting < 24h: ' . $row->home_team
+                    . ' vs ' . $row->away_team,
+                'subtitle' => 'Kickoff: ' . $row->kickoff,
+                'meta' => $row->venue ?: 'Matchday',
+                'is_read' => $dismissed,
+                'sort_at' => (string) $row->kickoff,
+                'url' => '/fixtures',
+            ];
+        }
+
+        if (Schema::hasTable('competition_matches')) {
+            $compRows = DB::table('competition_matches as m')
+                ->join('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
+                ->join('competition_teams as at', 'at.id', '=', 'm.away_team_id')
+                ->leftJoin('match_notifications as mn', function ($join) use ($userId) {
+                    $join->on('mn.match_id', '=', 'm.id')
+                        ->where('mn.match_type', '=', 'competition')
+                        ->where('mn.user_id', '=', $userId);
+                })
+                ->where('m.status', 'scheduled')
+                ->whereBetween('m.kickoff', [$now, $cutoff])
+                ->select([
+                    'm.id',
+                    'ht.team_name as home_team',
+                    'at.team_name as away_team',
+                    'm.kickoff',
+                    'm.venue',
+                    'mn.dismissed_kickoff',
+                ])
+                ->get();
+
+            foreach ($compRows as $row) {
+                $dismissed = $row->dismissed_kickoff !== null
+                    && (string) $row->dismissed_kickoff === (string) $row->kickoff;
+                $items[] = [
+                    'uid' => 'match_soon:competition:' . $row->id,
+                    'category' => 'match_soon',
+                    'target_type' => 'competition',
+                    'target_id' => (int) $row->id,
+                    'title' => 'Starting < 24h: ' . $row->home_team
+                        . ' vs ' . $row->away_team,
+                    'subtitle' => 'Kickoff: ' . $row->kickoff,
+                    'meta' => $row->venue ?: 'Matchday',
+                    'is_read' => $dismissed,
+                    'sort_at' => (string) $row->kickoff,
+                    'url' => '/fixtures',
+                ];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Fetch training notification items for a user.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getTrainingItems(int $userId): array
+    {
+        if (!Schema::hasTable('training_sessions')) {
+            return [];
+        }
+
+        return DB::table('training_notifications as tn')
+            ->join('training_sessions as ts', 'ts.id', '=', 'tn.session_id')
+            ->where('tn.user_id', $userId)
+            ->where('ts.status', 'scheduled')
+            ->select([
+                'tn.session_id',
+                'tn.is_read',
+                'ts.title',
+                'ts.starts_at',
+                'ts.location',
+            ])
+            ->orderByDesc('ts.starts_at')
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'uid' => 'training:session:' . $row->session_id,
+                    'category' => 'training',
+                    'target_type' => 'session',
+                    'target_id' => (int) $row->session_id,
+                    'title' => 'Training: ' . $row->title,
+                    'subtitle' => (string) $row->starts_at,
+                    'meta' => $row->location ?: 'Training Pitch',
+                    'is_read' => (bool) $row->is_read,
+                    'sort_at' => (string) $row->starts_at,
+                    'url' => '/training',
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * Fetch announcement notification items for a user.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getAnnouncementItems(int $userId): array
+    {
+        if (!Schema::hasTable('news_announcements')) {
+            return [];
+        }
+
+        return DB::table('announcement_notifications as an')
+            ->join('news_announcements as na', 'na.id', '=', 'an.announcement_id')
+            ->where('an.user_id', $userId)
+            ->where('na.is_published', true)
+            ->select([
+                'an.announcement_id',
+                'an.is_read',
+                'na.title',
+                'na.target_audience',
+                'na.created_at',
+            ])
+            ->orderByDesc('na.created_at')
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'uid' => 'notice:announcement:' . $row->announcement_id,
+                    'category' => 'notice',
+                    'target_type' => 'announcement',
+                    'target_id' => (int) $row->announcement_id,
+                    'title' => 'Notice: ' . $row->title,
+                    'subtitle' => 'Audience: ' . $row->target_audience,
+                    'meta' => (string) $row->created_at,
+                    'is_read' => (bool) $row->is_read,
+                    'sort_at' => (string) $row->created_at,
+                    'url' => '/#staffNoticesPanel',
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * Mark a single notification as read persistently.
+     */
+    public function markNotificationRead(
+        int $userId,
+        string $category,
+        string $targetType,
+        int $targetId
+    ): void {
+        $now = now();
+
+        if ($category === 'match_soon') {
+            $kickoff = $targetType === 'competition'
+                ? DB::table('competition_matches')->where('id', $targetId)->value('kickoff')
+                : DB::table('fixtures')->where('id', $targetId)->value('kickoff');
+
+            if ($kickoff) {
+                MatchNotification::query()->updateOrCreate(
+                    [
+                        'match_type' => $targetType === 'competition'
+                            ? 'competition'
+                            : 'fixture',
+                        'match_id' => $targetId,
+                        'user_id' => $userId,
+                    ],
+                    [
+                        'dismissed_kickoff' => $kickoff,
+                        'dismissed_at' => $now,
+                    ]
+                );
+            }
+
+            return;
+        }
+
+        if ($category === 'match_schedule') {
+            MatchScheduleNotification::query()
+                ->where('user_id', $userId)
+                ->where(
+                    'match_type',
+                    $targetType === 'competition' ? 'competition' : 'fixture'
+                )
+                ->where('match_id', $targetId)
+                ->update(['is_read' => true, 'read_at' => $now]);
+
+            return;
+        }
+
+        if ($category === 'training') {
+            TrainingNotification::query()->updateOrCreate(
+                ['session_id' => $targetId, 'user_id' => $userId],
+                ['is_read' => true, 'read_at' => $now]
+            );
+
+            return;
+        }
+
+        if ($category === 'notice') {
+            AnnouncementNotification::query()->updateOrCreate(
+                ['announcement_id' => $targetId, 'user_id' => $userId],
+                ['is_read' => true, 'read_at' => $now]
+            );
+        }
+    }
+
+    /**
+     * Mark all active notifications read persistently for a user.
+     */
+    public function markAllRead(int $userId): void
+    {
+        $now = now();
+
+        MatchScheduleNotification::query()
+            ->where('user_id', $userId)
+            ->where('is_read', false)
+            ->update(['is_read' => true, 'read_at' => $now]);
+
+        TrainingNotification::query()
+            ->where('user_id', $userId)
+            ->where('is_read', false)
+            ->update(['is_read' => true, 'read_at' => $now]);
+
+        AnnouncementNotification::query()
+            ->where('user_id', $userId)
+            ->where('is_read', false)
+            ->update(['is_read' => true, 'read_at' => $now]);
+
+        foreach ($this->getStartingSoonMatchItems($userId) as $item) {
+            if (!$item['is_read']) {
+                $this->markNotificationRead(
+                    $userId,
+                    'match_soon',
+                    $item['target_type'],
+                    (int) $item['target_id']
+                );
+            }
+        }
+    }
+}
