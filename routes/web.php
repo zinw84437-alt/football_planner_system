@@ -13,6 +13,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClubSettingsController;
 use App\Http\Controllers\FixtureController;
 use App\Http\Controllers\PlayerDashboardController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SquadController;
 use Illuminate\Support\Facades\Route;
@@ -172,4 +173,18 @@ Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function (
         '/api/player/notices/{id}/acknowledge',
         [PlayerDashboardController::class, 'acknowledgeNotice']
     )->name('api.player.notices.acknowledge');
+});
+
+// Account Profile Editor (Admin, Coach & Player)
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'index'])
+        ->name('profile.index');
+    Route::get('/api/profile', [ProfileController::class, 'show'])
+        ->name('api.profile.show');
+    Route::put('/api/profile', [ProfileController::class, 'update'])
+        ->name('api.profile.update');
+    Route::post(
+        '/api/profile/avatar',
+        [ProfileController::class, 'uploadAvatar']
+    )->name('api.profile.avatar');
 });
