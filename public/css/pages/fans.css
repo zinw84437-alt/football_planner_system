@@ -1,3 +1,7 @@
+html {
+  scrollbar-gutter: stable;
+}
+
 .mc-body {
   min-height: 100vh;
   background: var(--bg-page);
@@ -122,10 +126,31 @@
   flex: 1;
   width: 100%;
   max-width: 1380px;
+  min-height: calc(100vh - 130px);
   margin: 0 auto;
   padding: 1.25rem 1.5rem 2rem;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 1.15rem;
+}
+
+[data-mc-section] {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+[data-mc-section].is-entering {
+  animation: mcSectionEnter 0.22s ease-out both;
+}
+
+@keyframes mcSectionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .mc-spotlight {
@@ -423,6 +448,7 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.8rem 0.95rem;
+  transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
 }
 
 .mc-group-box + .mc-group-box {
@@ -639,6 +665,10 @@
 .fan-admin-card,
 .fan-news-card {
   padding: 1.15rem;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow);
 }
 
 .fan-form-row {

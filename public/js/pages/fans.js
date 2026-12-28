@@ -51,7 +51,16 @@
 
         sections.forEach(function (sec) {
           var allowed = (sec.getAttribute("data-mc-section") || "").split(/\s+/);
-          sec.hidden = allowed.indexOf(viewName) === -1;
+          var shouldShow = allowed.indexOf(viewName) !== -1;
+          var wasHidden = sec.hidden;
+          sec.hidden = !shouldShow;
+          if (shouldShow && wasHidden) {
+            sec.classList.remove("is-entering");
+            void sec.offsetWidth;
+            sec.classList.add("is-entering");
+          } else if (!shouldShow) {
+            sec.classList.remove("is-entering");
+          }
         });
 
         if (viewName === "tournament") {
