@@ -140,6 +140,7 @@
             reports = payload.data.reports || [];
             updateCounts(payload.data.counts || {});
             renderReports();
+            window.dispatchEvent(new Event('planner:notifications-refresh'));
         } catch (err) {
             showAlert(err.message);
         }
