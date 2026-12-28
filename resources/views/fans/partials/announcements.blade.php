@@ -30,7 +30,7 @@
                 <div>
                     <h2
                         data-my="ပရိသတ် ကြေညာချက် စီမံခန့်ခွဲမှု (Admin)"
-                        data-en="Fan Announcement Admin (#announcementAdmin)"
+                        data-en="Fan Announcement Admin"
                     >
                         ပရိသတ် ကြေညာချက် စီမံခန့်ခွဲမှု (Admin)
                     </h2>
@@ -187,7 +187,7 @@
             <div>
                 <h2
                     data-my="ပရိသတ် သတင်းနှင့် ကြေညာချက်များ"
-                    data-en="Fan News & Announcements (#fanNews)"
+                    data-en="Fan News & Announcements"
                 >
                     ပရိသတ် သတင်းနှင့် ကြေညာချက်များ
                 </h2>
