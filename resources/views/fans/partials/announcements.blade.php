@@ -4,19 +4,21 @@
     $adminList = $adminAnnouncements ?? ($overview['adminAnnouncements'] ?? []);
 @endphp
 
-@push('styles')
-    <link
-        rel="stylesheet"
-        href="{{ asset('css/pages/fans.css') }}?v={{ filemtime(public_path('css/pages/fans.css')) }}"
-    />
-@endpush
+@if (empty($skipAssets))
+    @push('styles')
+        <link
+            rel="stylesheet"
+            href="{{ asset('css/pages/fans.css') }}?v={{ filemtime(public_path('css/pages/fans.css')) }}"
+        />
+    @endpush
 
-@push('scripts')
-    <script
-        defer
-        src="{{ asset('js/pages/fans.js') }}?v={{ filemtime(public_path('js/pages/fans.js')) }}"
-    ></script>
-@endpush
+    @push('scripts')
+        <script
+            defer
+            src="{{ asset('js/pages/fans.js') }}?v={{ filemtime(public_path('js/pages/fans.js')) }}"
+        ></script>
+    @endpush
+@endif
 
 <div
     id="fanAnnouncementsRoot"

@@ -51,6 +51,12 @@ class FanPortalService implements FanPortalServiceInterface
         $now = Carbon::now();
 
         foreach ($allMatches as $match) {
+            $match['home_abbr'] = $this->teamInitials($match['home_team']);
+            $match['away_abbr'] = $this->teamInitials($match['away_team']);
+            $match['stage_label'] = $match['group_name'] !== ''
+                ? $match['group_name']
+                : ($match['scope'] === 'varsity' ? 'Varsity' : 'Club Match');
+
             if ($match['status'] === 'scheduled') {
                 $kickoff = Carbon::parse($match['kickoff']);
                 $diffMinutes = $now->diffInMinutes($kickoff, false);
@@ -69,6 +75,7 @@ class FanPortalService implements FanPortalServiceInterface
             return strcmp($b['kickoff'], $a['kickoff']);
         });
 
+        $spotlight = $liveFixtures[0] ?? ($results[0] ?? null);
         $clubStandings = $this->computeClubStandings($results);
         $tournamentStandings = $this->computeTournamentStandings(
             $tournaments,
@@ -78,6 +85,7 @@ class FanPortalService implements FanPortalServiceInterface
 
         return [
             'club' => $club,
+            'spotlight' => $spotlight,
             'liveFixtures' => $liveFixtures,
             'results' => $results,
             'clubStandings' => $clubStandings,
@@ -383,5 +391,24 @@ class FanPortalService implements FanPortalServiceInterface
         });
 
         return $rows;
+    }
+
+    /**
+     * Build a two-letter team abbreviation badge for display.
+     */
+    private function teamInitials(string $teamName): string
+    {
+        $clean = trim($teamName);
+        if ($clean === '') {
+            return 'FC';
+        }
+        $words = preg_split('/\s+/', $clean) ?: [];
+        if (count($words) >= 2) {
+            return mb_strtoupper(
+                mb_substr($words[0], 0, 1) . mb_substr($words[1], 0, 1)
+            );
+        }
+
+        return mb_strtoupper(mb_substr($clean, 0, 2));
     }
 }

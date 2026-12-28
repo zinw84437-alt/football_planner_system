@@ -25,30 +25,113 @@
     ).replace(/\/+$/, "");
     var isAdmin = newsRoot && newsRoot.dataset.isAdmin === "1";
 
-    initTabs();
+    var activeScope = "all";
+    var activeStatus = "all";
+    var searchTerm = "";
+
+    initNavViews();
+    initMatchFilters();
     initSquadPositionFilter();
-    initRefreshButton();
     initAdminAnnouncements();
 
-    function initTabs() {
-      var tabs = document.querySelectorAll("[data-fan-tab]");
-      var sections = document.querySelectorAll("[data-fan-section]");
-      if (!tabs.length || !sections.length) {
+    function initNavViews() {
+      var navBtns = document.querySelectorAll("[data-mc-view]");
+      var sections = document.querySelectorAll("[data-mc-section]");
+      if (!navBtns.length || !sections.length) {
         return;
       }
 
-      tabs.forEach(function (tab) {
-        tab.addEventListener("click", function () {
-          var target = tab.getAttribute("data-fan-tab");
-          tabs.forEach(function (btn) {
-            btn.classList.toggle("is-active", btn === tab);
-          });
-          sections.forEach(function (sec) {
-            var name = sec.getAttribute("data-fan-section");
-            sec.hidden = target !== "all" && name !== target;
-          });
+      function applyView(viewName) {
+        navBtns.forEach(function (btn) {
+          btn.classList.toggle(
+            "is-active",
+            btn.getAttribute("data-mc-view") === viewName
+          );
+        });
+
+        sections.forEach(function (sec) {
+          var allowed = (sec.getAttribute("data-mc-section") || "").split(/\s+/);
+          sec.hidden = allowed.indexOf(viewName) === -1;
+        });
+
+        if (viewName === "tournament") {
+          setScope("internal");
+        } else if (viewName === "club") {
+          setScope("varsity");
+        } else if (viewName === "home") {
+          setScope("all");
+        }
+      }
+
+      navBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyView(btn.getAttribute("data-mc-view") || "home");
         });
       });
+
+      applyView("home");
+    }
+
+    function setScope(scope) {
+      activeScope = scope;
+      document.querySelectorAll("[data-mc-scope]").forEach(function (btn) {
+        btn.classList.toggle(
+          "is-active",
+          btn.getAttribute("data-mc-scope") === scope
+        );
+      });
+      filterMatches();
+    }
+
+    function filterMatches() {
+      var list = document.getElementById("fanResults");
+      if (!list) {
+        return;
+      }
+      var rows = list.querySelectorAll(".mc-match-row");
+      var visibleCount = 0;
+
+      rows.forEach(function (row) {
+        var rowScope = row.getAttribute("data-scope") || "";
+        var rowStatus = row.getAttribute("data-status") || "";
+        var rowSearch = row.getAttribute("data-search") || "";
+
+        var scopeOk = activeScope === "all" || rowScope === activeScope;
+        var statusOk = activeStatus === "all" || rowStatus === activeStatus;
+        var searchOk = !searchTerm || rowSearch.indexOf(searchTerm) !== -1;
+
+        var show = scopeOk && statusOk && searchOk;
+        row.hidden = !show;
+        if (show) {
+          visibleCount += 1;
+        }
+      });
+    }
+
+    function initMatchFilters() {
+      document.querySelectorAll("[data-mc-scope]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setScope(btn.getAttribute("data-mc-scope") || "all");
+        });
+      });
+
+      document.querySelectorAll("[data-mc-status]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeStatus = btn.getAttribute("data-mc-status") || "all";
+          document.querySelectorAll("[data-mc-status]").forEach(function (b) {
+            b.classList.toggle("is-active", b === btn);
+          });
+          filterMatches();
+        });
+      });
+
+      var searchInput = document.getElementById("fanMatchSearch");
+      if (searchInput) {
+        searchInput.addEventListener("input", function () {
+          searchTerm = searchInput.value.trim().toLowerCase();
+          filterMatches();
+        });
+      }
     }
 
     function initSquadPositionFilter() {
@@ -67,17 +150,6 @@
       });
     }
 
-    function initRefreshButton() {
-      var btn = document.getElementById("fanRefreshBtn");
-      if (!btn || !fansApp) {
-        return;
-      }
-
-      btn.addEventListener("click", function () {
-        refreshPortalOverview();
-      });
-    }
-
     function showAdminStatus(message, isError) {
       var box = document.getElementById("fanAdminStatus");
       if (!box) {
@@ -89,7 +161,7 @@
     }
 
     function initAdminAnnouncements() {
-      if (!newsRoot) {
+      if (!newsRoot || !isAdmin) {
         return;
       }
 
@@ -97,18 +169,18 @@
       var cancelBtn = document.getElementById("fanAnnCancelBtn");
       var adminList = document.getElementById("fanAdminList");
 
-      if (form && isAdmin) {
+      if (form) {
         form.addEventListener("submit", function (event) {
           event.preventDefault();
           submitAnnouncementForm();
         });
       }
 
-      if (cancelBtn && isAdmin) {
+      if (cancelBtn) {
         cancelBtn.addEventListener("click", resetAnnouncementForm);
       }
 
-      if (adminList && isAdmin) {
+      if (adminList) {
         adminList.addEventListener("click", function (event) {
           var editBtn = event.target.closest("[data-fan-edit]");
           if (editBtn) {
@@ -263,129 +335,6 @@
       if (isAdmin) {
         renderAdminAnnouncements(data.adminAnnouncements || []);
       }
-    }
-
-    async function refreshPortalOverview() {
-      try {
-        var res = await fetch(baseUrl + "/api/fans/overview", {
-          headers: { "Accept": "application/json" },
-        });
-        if (!res.ok) {
-          return;
-        }
-        var json = await res.json();
-        var data = json.data || {};
-        renderOverview(data);
-      } catch (err) {
-        // Keep current DOM on transient error
-      }
-    }
-
-    function renderOverview(data) {
-      var fixCount = document.getElementById("fanCountFixtures");
-      var resCount = document.getElementById("fanCountResults");
-      var sqCount = document.getElementById("fanCountSquads");
-      var trCount = document.getElementById("fanCountTournaments");
-      if (fixCount) fixCount.textContent = (data.liveFixtures || []).length;
-      if (resCount) resCount.textContent = (data.results || []).length;
-      if (sqCount) sqCount.textContent = (data.squads || []).length;
-      if (trCount) trCount.textContent = (data.tournaments || []).length;
-
-      renderFixtures(data.liveFixtures || []);
-      renderResults(data.results || []);
-      renderFanNews(data.fanNews || []);
-      if (isAdmin) {
-        renderAdminAnnouncements(data.adminAnnouncements || []);
-      }
-    }
-
-    function renderFixtures(items) {
-      var wrap = document.getElementById("fanFixturesList");
-      if (!wrap) {
-        return;
-      }
-      if (!items.length) {
-        wrap.innerHTML =
-          '<p class="fan-empty">No live or upcoming fixtures scheduled yet.</p>';
-        return;
-      }
-      wrap.innerHTML = items.map(function (m) {
-        var badgeClass = m.is_live ? "fan-pill-live" : "fan-pill-upcoming";
-        var badgeText = m.is_live ? "LIVE / MATCHDAY" : "UPCOMING";
-        var venueHtml = m.venue
-          ? "<span>📍 " + escapeHtml(m.venue) + "</span>"
-          : "";
-        return (
-          '<article class="fan-match-card">' +
-          '<div class="fan-match-top">' +
-          '<span class="fan-pill ' + badgeClass + '">' + badgeText + "</span>" +
-          '<span class="fan-muted">' + escapeHtml(m.competition) + "</span>" +
-          "</div>" +
-          '<div class="fan-match-teams">' +
-          "<strong>" + escapeHtml(m.home_team) + "</strong>" +
-          '<span class="fan-vs">VS</span>' +
-          "<strong>" + escapeHtml(m.away_team) + "</strong>" +
-          "</div>" +
-          '<div class="fan-match-meta">' +
-          "<span>🕒 " + escapeHtml(m.kickoff) + "</span>" +
-          venueHtml +
-          "</div>" +
-          "</article>"
-        );
-      }).join("");
-    }
-
-    function renderResults(items) {
-      var wrap = document.getElementById("fanResultsList");
-      if (!wrap) {
-        return;
-      }
-      if (!items.length) {
-        wrap.innerHTML =
-          '<p class="fan-empty">No completed match results yet.</p>';
-        return;
-      }
-      wrap.innerHTML = items.map(function (m) {
-        var goals = (m.goals || []).map(function (g) {
-          return (
-            '<span class="fan-event-chip">⚽ ' +
-            escapeHtml(g.player_name) +
-            " (" + escapeHtml(g.minute) + "')</span>"
-          );
-        });
-        var cards = (m.cards || []).map(function (c) {
-          var icon = c.card_type === "red" ? "🟥" : "🟨";
-          return (
-            '<span class="fan-event-chip">' + icon + " " +
-            escapeHtml(c.player_name) +
-            " (" + escapeHtml(c.minute) + "')</span>"
-          );
-        });
-        var eventsHtml = goals.length || cards.length
-          ? '<div class="fan-event-chips">' + goals.concat(cards).join("") + "</div>"
-          : "";
-        return (
-          '<article class="fan-match-card">' +
-          '<div class="fan-match-top">' +
-          '<span class="fan-pill">FULL TIME</span>' +
-          '<span class="fan-muted">' + escapeHtml(m.competition) + "</span>" +
-          "</div>" +
-          '<div class="fan-match-scoreline">' +
-          '<span class="fan-team-name">' + escapeHtml(m.home_team) + "</span>" +
-          '<strong class="fan-score-box">' +
-          escapeHtml(m.home_score != null ? m.home_score : 0) +
-          " - " +
-          escapeHtml(m.away_score != null ? m.away_score : 0) +
-          "</strong>" +
-          '<span class="fan-team-name fan-team-right">' +
-          escapeHtml(m.away_team) + "</span>" +
-          "</div>" +
-          eventsHtml +
-          '<div class="fan-match-meta"><span>📅 ' +
-          escapeHtml(m.kickoff) + "</span></div>" +
-          "</article>"
-        );
-      }).join("");
     }
 
     function renderFanNews(items) {
