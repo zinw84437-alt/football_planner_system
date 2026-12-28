@@ -9,13 +9,12 @@
  */
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FanPortalController;
 use App\Http\Controllers\SquadController;
 use Illuminate\Support\Facades\Route;
 
 // Public / Fan (Guest) Home Page
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+Route::get('/', [FanPortalController::class, 'home'])->name('home');
 
 // Authentication Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -61,4 +60,29 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
         ->name('api.squad.update');
     Route::delete('/api/squad/players/{id}', [SquadController::class, 'destroy'])
         ->name('api.squad.destroy');
+});
+
+// FP-011: Public Fan Portal & Fan Announcements
+Route::get('/fans', [FanPortalController::class, 'index'])
+    ->name('fans.index');
+Route::get('/api/fans/overview', [FanPortalController::class, 'overview'])
+    ->name('api.fans.overview');
+Route::get(
+    '/api/fans/announcements',
+    [FanPortalController::class, 'listAnnouncements']
+)->name('api.fans.announcements.index');
+
+Route::middleware(['planner.auth', 'role:admin'])->group(function () {
+    Route::post(
+        '/api/fans/announcements',
+        [FanPortalController::class, 'storeAnnouncement']
+    )->name('api.fans.announcements.store');
+    Route::put(
+        '/api/fans/announcements/{id}',
+        [FanPortalController::class, 'updateAnnouncement']
+    )->name('api.fans.announcements.update');
+    Route::delete(
+        '/api/fans/announcements/{id}',
+        [FanPortalController::class, 'destroyAnnouncement']
+    )->name('api.fans.announcements.destroy');
 });

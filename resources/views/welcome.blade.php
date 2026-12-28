@@ -40,5 +40,32 @@
                 ဘာသာစကား dropdown မှတစ်ဆင့် မြန်မာနှင့် English ကို ပြောင်းလဲနိုင်ပါသည်။
             </p>
         </article>
+        <article class="panel-card">
+            <h2 data-my="ပရိသတ် စင်တာ" data-en="Public Fan Portal">
+                ပရိသတ် စင်တာ
+            </h2>
+            <p
+                data-my="တိုက်ရိုက်ပွဲစဉ်၊ ရလဒ်၊ အမှတ်ပေးဇယား၊ လူစာရင်းနှင့် ပြိုင်ပွဲများကို ကြည့်ရှုနိုင်ပါသည်။"
+                data-en="Browse live fixtures, results, standings, squads, and tournaments."
+            >
+                တိုက်ရိုက်ပွဲစဉ်၊ ရလဒ်၊ အမှတ်ပေးဇယား၊ လူစာရင်းနှင့် ပြိုင်ပွဲများကို ကြည့်ရှုနိုင်ပါသည်။
+            </p>
+            <a
+                href="{{ route('fans.index') }}"
+                class="btn-primary"
+                style="display:inline-block;margin-top:8px;text-decoration:none;"
+                data-my="ပရိသတ် စင်တာသို့ သွားမည်"
+                data-en="Open Fan Portal"
+            >
+                ပရိသတ် စင်တာသို့ သွားမည်
+            </a>
+        </article>
+    </div>
+
+    <div style="margin-top: 18px;">
+        @include('fans.partials.announcements', [
+            'fanNews' => $fanNews ?? [],
+            'adminAnnouncements' => $adminAnnouncements ?? [],
+        ])
     </div>
 @endsection

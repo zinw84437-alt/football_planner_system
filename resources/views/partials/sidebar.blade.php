@@ -12,6 +12,10 @@
             <span aria-hidden="true">⌂</span>
             <span class="sidebar-link-label" data-my="ပင်မစာမျက်နှာ" data-en="Overview">ပင်မစာမျက်နှာ</span>
         </a>
+        <a href="{{ route('fans.index') }}" class="sidebar-link {{ request()->routeIs('fans.index') ? 'is-active' : '' }}">
+            <span aria-hidden="true">🏟</span>
+            <span class="sidebar-link-label" data-my="ပရိသတ် စင်တာ" data-en="Fan Portal">ပရိသတ် စင်တာ</span>
+        </a>
         <a href="#fixtures" class="sidebar-link">
             <span aria-hidden="true">⚽</span>
             <span class="sidebar-link-label" data-my="ပွဲစဉ်နှင့် ရလဒ်များ" data-en="Fixtures & Results">ပွဲစဉ်နှင့် ရလဒ်များ</span>
