@@ -23,6 +23,7 @@
             match_unread: 0,
             training_unread: 0,
             notice_unread: 0,
+            report_unread: 0,
         },
     };
     let activeFilter = 'all';
@@ -49,6 +50,7 @@
         const matchEl = document.getElementById('notifBadgeMatch');
         const trEl = document.getElementById('notifBadgeTraining');
         const noticeEl = document.getElementById('notifBadgeNotice');
+        const reportEl = document.getElementById('notifBadgeReport');
         if (matchEl) {
             matchEl.textContent = '(' + (b.match_unread || 0) + ')';
         }
@@ -57,6 +59,9 @@
         }
         if (noticeEl) {
             noticeEl.textContent = '(' + (b.notice_unread || 0) + ')';
+        }
+        if (reportEl) {
+            reportEl.textContent = '(' + (b.report_unread || 0) + ')';
         }
     }
 
@@ -129,7 +134,9 @@
             });
         popover.hidden = !willOpen;
         if (willOpen) {
-            loadNotifications();
+            window.addEventListener('planner:notifications-refresh', loadNotifications);
+
+    loadNotifications();
         }
     });
 
@@ -193,6 +200,8 @@
             renderItems();
         }
     });
+
+    window.addEventListener('planner:notifications-refresh', loadNotifications);
 
     loadNotifications();
 })();

@@ -103,6 +103,11 @@
                         <button type="button" class="notif-cat-btn" data-filter="notice">
                             Notice <span id="notifBadgeNotice">(0)</span>
                         </button>
+                        @if (in_array($user?->role ?? 'guest', ['admin', 'coach'], true))
+                            <button type="button" class="notif-cat-btn" data-filter="report">
+                                Reports <span id="notifBadgeReport">(0)</span>
+                            </button>
+                        @endif
                     </div>
                     <div id="notifList" class="notif-list"></div>
                 </div>

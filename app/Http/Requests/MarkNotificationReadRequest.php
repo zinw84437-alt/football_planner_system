@@ -34,8 +34,8 @@ class MarkNotificationReadRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category' => 'required|string|in:match_soon,match_schedule,training,notice',
-            'target_type' => 'required|string|in:fixture,competition,session,announcement',
+            'category' => 'required|string|in:match_soon,match_schedule,training,notice,report',
+            'target_type' => 'required|string|in:fixture,competition,session,announcement,report_admin,report_coach',
             'target_id' => 'required|integer|min:1',
         ];
     }

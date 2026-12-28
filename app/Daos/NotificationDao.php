@@ -456,6 +456,83 @@ class NotificationDao implements NotificationDaoInterface
     }
 
     /**
+     * Fetch private Coach/Admin report notifications scoped by role.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getReportItems(int $userId, string $role): array
+    {
+        if (!in_array($role, ['admin', 'coach'], true)) {
+            return [];
+        }
+        if (!Schema::hasTable('team_requirements')) {
+            return [];
+        }
+
+        $userCol = Schema::hasColumn('users', 'full_name')
+            ? 'full_name'
+            : 'name';
+
+        $query = DB::table('team_requirements as r')
+            ->leftJoin('users as u', 'u.id', '=', 'r.requested_by')
+            ->select([
+                'r.id',
+                'r.title',
+                'r.priority',
+                'r.status',
+                'r.admin_seen',
+                'r.coach_unread',
+                'r.admin_reply',
+                'r.team_name',
+                'r.created_at',
+                'r.replied_at',
+                "u.{$userCol} as coach_name",
+            ])
+            ->orderByDesc('r.updated_at');
+
+        if ($role === 'coach') {
+            $query->where('r.requested_by', $userId)
+                ->where(function ($q) {
+                    $q->where('r.coach_unread', true)
+                        ->orWhereNotNull('r.replied_at');
+                });
+        }
+
+        return $query->get()->map(function ($row) use ($role) {
+            if ($role === 'admin') {
+                return [
+                    'uid' => 'report:admin:' . $row->id,
+                    'category' => 'report',
+                    'target_type' => 'report_admin',
+                    'target_id' => (int) $row->id,
+                    'title' => 'Report: ' . $row->title,
+                    'subtitle' => 'From ' . ($row->coach_name ?? 'Coach')
+                        . ' · Priority: ' . $row->priority,
+                    'meta' => 'Status: ' . $row->status,
+                    'is_read' => (bool) $row->admin_seen,
+                    'sort_at' => (string) $row->created_at,
+                    'url' => '/reports',
+                ];
+            }
+
+            return [
+                'uid' => 'report:coach:' . $row->id,
+                'category' => 'report',
+                'target_type' => 'report_coach',
+                'target_id' => (int) $row->id,
+                'title' => 'Admin Reply: ' . $row->title,
+                'subtitle' => $row->admin_reply
+                    ? (string) $row->admin_reply
+                    : 'Status updated to ' . $row->status,
+                'meta' => 'Status: ' . $row->status,
+                'is_read' => !((bool) $row->coach_unread),
+                'sort_at' => (string) ($row->replied_at ?: $row->created_at),
+                'url' => '/reports',
+            ];
+        })->all();
+    }
+
+    /**
      * Mark a single notification as read persistently.
      */
     public function markNotificationRead(
@@ -517,6 +594,28 @@ class NotificationDao implements NotificationDaoInterface
                 ['announcement_id' => $targetId, 'user_id' => $userId],
                 ['is_read' => true, 'read_at' => $now]
             );
+
+            return;
+        }
+
+        if ($category === 'report' && Schema::hasTable('team_requirements')) {
+            if ($targetType === 'report_admin') {
+                $role = DB::table('users')->where('id', $userId)->value('role');
+                if ($role === 'admin') {
+                    DB::table('team_requirements')
+                        ->where('id', $targetId)
+                        ->update([
+                            'admin_seen' => true,
+                            'reviewed_by' => $userId,
+                            'reviewed_at' => $now,
+                        ]);
+                }
+            } elseif ($targetType === 'report_coach') {
+                DB::table('team_requirements')
+                    ->where('id', $targetId)
+                    ->where('requested_by', $userId)
+                    ->update(['coach_unread' => false]);
+            }
         }
     }
 
@@ -551,6 +650,31 @@ class NotificationDao implements NotificationDaoInterface
                     (int) $item['target_id']
                 );
             }
+        }
+    }
+
+    /**
+     * Clear unseen/unread report flags for Admin or submitting Coach.
+     */
+    public function markAllReportRead(int $userId, string $role): void
+    {
+        if (!Schema::hasTable('team_requirements')) {
+            return;
+        }
+
+        if ($role === 'admin') {
+            DB::table('team_requirements')
+                ->where('admin_seen', false)
+                ->update([
+                    'admin_seen' => true,
+                    'reviewed_by' => $userId,
+                    'reviewed_at' => now(),
+                ]);
+        } elseif ($role === 'coach') {
+            DB::table('team_requirements')
+                ->where('requested_by', $userId)
+                ->where('coach_unread', true)
+                ->update(['coach_unread' => false]);
         }
     }
 }

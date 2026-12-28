@@ -69,6 +69,13 @@ interface NotificationDaoInterface
     public function getAnnouncementItems(int $userId): array;
 
     /**
+     * Fetch private Coach/Admin report notifications scoped by role.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getReportItems(int $userId, string $role): array;
+
+    /**
      * Mark a single notification as read persistently.
      */
     public function markNotificationRead(
@@ -82,4 +89,9 @@ interface NotificationDaoInterface
      * Mark all active notifications read persistently for a user.
      */
     public function markAllRead(int $userId): void;
+
+    /**
+     * Clear unseen/unread report flags for Admin or submitting Coach.
+     */
+    public function markAllReportRead(int $userId, string $role): void;
 }

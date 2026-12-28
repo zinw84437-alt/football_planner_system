@@ -51,6 +51,7 @@ class NotificationService implements NotificationServiceInterface
                     'match_unread' => 0,
                     'training_unread' => 0,
                     'notice_unread' => 0,
+                    'report_unread' => 0,
                 ],
             ];
         }
@@ -71,6 +72,10 @@ class NotificationService implements NotificationServiceInterface
         $schedItems = $this->dao->getMatchScheduleItems($userId);
         $trainingItems = $this->dao->getTrainingItems($userId);
         $noticeItems = $this->dao->getAnnouncementItems($userId);
+        $reportItems = $this->dao->getReportItems(
+            $userId,
+            (string) $user->role
+        );
 
         // Deduplicate: if a match already has a 24h starting-soon alert,
         // suppress its generic schedule alert unless the schedule alert is newer.
@@ -87,7 +92,13 @@ class NotificationService implements NotificationServiceInterface
             }
         ));
 
-        $all = array_merge($soonItems, $filteredSched, $trainingItems, $noticeItems);
+        $all = array_merge(
+            $soonItems,
+            $filteredSched,
+            $trainingItems,
+            $noticeItems,
+            $reportItems
+        );
         usort($all, function ($a, $b) {
             if ($a['is_read'] !== $b['is_read']) {
                 return $a['is_read'] ? 1 : -1;
@@ -108,14 +119,20 @@ class NotificationService implements NotificationServiceInterface
             $noticeItems,
             fn ($item) => !$item['is_read']
         ));
+        $reportUnread = count(array_filter(
+            $reportItems,
+            fn ($item) => !$item['is_read']
+        ));
 
         return [
             'items' => $all,
             'badges' => [
-                'total_unread' => $matchUnread + $trainingUnread + $noticeUnread,
+                'total_unread' => $matchUnread + $trainingUnread
+                    + $noticeUnread + $reportUnread,
                 'match_unread' => $matchUnread,
                 'training_unread' => $trainingUnread,
                 'notice_unread' => $noticeUnread,
+                'report_unread' => $reportUnread,
             ],
         ];
     }
@@ -151,6 +168,7 @@ class NotificationService implements NotificationServiceInterface
         }
 
         $this->dao->markAllRead((int) $user->id);
+        $this->dao->markAllReportRead((int) $user->id, (string) $user->role);
     }
 
     /**
