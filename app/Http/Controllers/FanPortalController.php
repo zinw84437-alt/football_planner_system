@@ -14,6 +14,7 @@ use App\Contracts\Services\FanPortalServiceInterface;
 use App\Http\Requests\StoreFanAnnouncementRequest;
 use App\Http\Requests\UpdateFanAnnouncementRequest;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use InvalidArgumentException;
@@ -38,10 +39,14 @@ class FanPortalController extends Controller
     }
 
     /**
-     * Render the public overview page with fan announcements.
+     * Render the public overview page or redirect guests to Fan Portal.
      */
-    public function home(Request $request): View
+    public function home(Request $request): View|RedirectResponse
     {
+        if (!$request->user()) {
+            return redirect()->route('fans.index');
+        }
+
         $announcements = $this->fanPortalService->getFanAnnouncements(
             $request->user()
         );
