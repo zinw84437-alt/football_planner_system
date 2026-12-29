@@ -19,9 +19,9 @@ use App\Models\User;
 interface AuthDaoInterface
 {
     /**
-     * Find a user record by email address.
+     * Find a user record by username or display name.
      */
-    public function findByEmail(string $email): ?User;
+    public function findByUsername(string $username): ?User;
 
     /**
      * Find a user record by primary key.

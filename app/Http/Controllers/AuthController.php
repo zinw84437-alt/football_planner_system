@@ -38,7 +38,12 @@ class AuthController extends Controller
      */
     public function showLogin(): View|RedirectResponse
     {
-        if ($this->authService->currentUser()) {
+        $current = $this->authService->currentUser();
+        if ($current) {
+            if ($current->role === 'player') {
+                return redirect()->route('player.dashboard');
+            }
+
             return redirect()->intended('/');
         }
 
@@ -50,23 +55,27 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse|RedirectResponse
     {
-        $email = (string) $request->input('email');
+        $username = (string) $request->input('username');
         $password = (string) $request->input('password');
-        $user = $this->authService->attemptLogin($email, $password);
+        $user = $this->authService->attemptLogin($username, $password);
 
         if (! $user) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
-                    'message' => 'Email or password is incorrect.',
+                    'message' => 'Username or password is incorrect.',
                 ], 401);
             }
 
             return back()
-                ->withInput($request->only('email'))
+                ->withInput($request->only('username'))
                 ->withErrors([
-                    'email' => 'Email or password is incorrect.',
+                    'username' => 'အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။',
                 ]);
         }
+
+        $targetUrl = $user->role === 'player'
+            ? route('player.dashboard')
+            : '/';
 
         if ($request->expectsJson() || $request->is('api/*')) {
             return response()->json([
@@ -76,7 +85,12 @@ class AuthController extends Controller
                     'email' => $user->email,
                     'role' => $user->role,
                 ],
+                'redirect' => $targetUrl,
             ]);
+        }
+
+        if ($user->role === 'player') {
+            return redirect()->route('player.dashboard');
         }
 
         return redirect()->intended('/');

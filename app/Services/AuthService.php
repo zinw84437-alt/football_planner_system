@@ -33,11 +33,11 @@ class AuthService implements AuthServiceInterface
     }
 
     /**
-     * Attempt to authenticate a user using email and password.
+     * Attempt to authenticate a user using username and password.
      */
-    public function attemptLogin(string $email, string $password): ?User
+    public function attemptLogin(string $username, string $password): ?User
     {
-        $user = $this->authDao->findByEmail(trim($email));
+        $user = $this->authDao->findByUsername(trim($username));
 
         if (! $user || ! $user->isActive()) {
             return null;
