@@ -27,14 +27,15 @@ class PlayerDashboardController extends Controller
      *
      * @var PlayerDashboardServiceInterface
      */
-    private PlayerDashboardServiceInterface $service;
+    private PlayerDashboardServiceInterface $playerDashboardService;
 
     /**
      * Create a new controller instance.
      */
-    public function __construct(PlayerDashboardServiceInterface $service)
-    {
-        $this->service = $service;
+    public function __construct(
+        PlayerDashboardServiceInterface $playerDashboardService
+    ) {
+        $this->playerDashboardService = $playerDashboardService;
     }
 
     /**
@@ -42,7 +43,7 @@ class PlayerDashboardController extends Controller
      */
     public function index(Request $request): View
     {
-        $dashboard = $this->service->getDashboard($request->user());
+        $dashboard = $this->playerDashboardService->getDashboard($request->user());
 
         return view('player.index', [
             'dashboard' => $dashboard,
@@ -56,7 +57,7 @@ class PlayerDashboardController extends Controller
     {
         return response()->json([
             'status' => 'ok',
-            'data' => $this->service->getDashboard($request->user()),
+            'data' => $this->playerDashboardService->getDashboard($request->user()),
         ]);
     }
 
@@ -66,7 +67,7 @@ class PlayerDashboardController extends Controller
     public function updateProfile(
         UpdatePlayerProfileRequest $request
     ): JsonResponse {
-        $profile = $this->service->updateProfile(
+        $profile = $this->playerDashboardService->updateProfile(
             $request->user(),
             $request->validated()
         );
@@ -84,7 +85,10 @@ class PlayerDashboardController extends Controller
         Request $request,
         int $id
     ): JsonResponse {
-        $dashboard = $this->service->acknowledgeNotice($request->user(), $id);
+        $dashboard = $this->playerDashboardService->acknowledgeNotice(
+            $request->user(),
+            $id
+        );
 
         return response()->json([
             'status' => 'ok',
