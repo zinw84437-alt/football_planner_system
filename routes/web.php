@@ -11,6 +11,7 @@
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClubSettingsController;
+use App\Http\Controllers\FixtureController;
 use App\Http\Controllers\SquadController;
 use Illuminate\Support\Facades\Route;
 
@@ -93,4 +94,41 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
         ->name('api.squad.update');
     Route::delete('/api/squad/players/{id}', [SquadController::class, 'destroy'])
         ->name('api.squad.destroy');
+});
+
+// FP-006: Fixtures, Results, Match Events, Standings & Player Stats
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/fixtures', [FixtureController::class, 'index'])
+        ->name('fixtures.index');
+    Route::get('/api/fixtures/overview', [FixtureController::class, 'overview'])
+        ->name('api.fixtures.overview');
+    Route::get(
+        '/api/fixtures/{matchType}/{id}/events',
+        [FixtureController::class, 'events']
+    )->name('api.fixtures.events');
+});
+
+Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
+    Route::post('/api/fixtures', [FixtureController::class, 'store'])
+        ->name('api.fixtures.store');
+    Route::post(
+        '/api/fixtures/batch-schedule',
+        [FixtureController::class, 'batchSchedule']
+    )->name('api.fixtures.batch');
+    Route::put(
+        '/api/fixtures/{matchType}/{id}/result',
+        [FixtureController::class, 'updateResult']
+    )->name('api.fixtures.result');
+    Route::delete(
+        '/api/fixtures/{matchType}/{id}',
+        [FixtureController::class, 'destroy']
+    )->name('api.fixtures.destroy');
+    Route::post(
+        '/api/fixtures/{matchType}/{id}/events',
+        [FixtureController::class, 'storeEvent']
+    )->name('api.fixtures.events.store');
+    Route::delete(
+        '/api/fixtures/events/{eventType}/{eventId}',
+        [FixtureController::class, 'destroyEvent']
+    )->name('api.fixtures.events.destroy');
 });
