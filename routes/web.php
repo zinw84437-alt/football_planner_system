@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Route;
 
 // Public / Fan (Guest) Home Page
 Route::get('/', function () {
+    if (auth()->user()?->role === 'player') {
+        return redirect()->route('player.dashboard');
+    }
+
     return view('welcome');
 })->name('home');
 

@@ -30,18 +30,20 @@
 
                 <div class="form-group">
                     <label
-                        for="email"
-                        data-my="Email လိပ်စာ"
-                        data-en="Email address"
+                        for="username"
+                        data-my="အသုံးပြုသူအမည် (Username)"
+                        data-en="Username"
                     >
-                        Email လိပ်စာ
+                        အသုံးပြုသူအမည် (Username)
                     </label>
                     <input
-                        id="email"
-                        type="email"
-                        name="email"
+                        id="username"
+                        type="text"
+                        name="username"
                         class="form-input"
-                        value="{{ old('email') }}"
+                        value="{{ old('username') }}"
+                        autocomplete="username"
+                        placeholder="e.g. Admin User"
                         required
                         autofocus
                     />
