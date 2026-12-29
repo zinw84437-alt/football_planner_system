@@ -36,5 +36,11 @@
             <span aria-hidden="true">⚙</span>
             <span class="sidebar-link-label" data-my="အသင်းဆက်တင်များ" data-en="Club Settings">အသင်းဆက်တင်များ</span>
         </a>
+        @if (in_array(auth()->user()?->role ?? 'guest', ['admin', 'coach'], true))
+            <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports.index') ? 'is-active' : '' }}">
+                <span aria-hidden="true">📋</span>
+                <span class="sidebar-link-label" data-my="လိုအပ်ချက် အစီရင်ခံစာ" data-en="Coach Reports">လိုအပ်ချက် အစီရင်ခံစာ</span>
+            </a>
+        @endif
     </nav>
 </aside>
