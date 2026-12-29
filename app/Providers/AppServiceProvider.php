@@ -11,7 +11,6 @@
 namespace App\Providers;
 
 use App\Contracts\Daos\AuthDaoInterface;
-use App\Contracts\Daos\AuthDaoInterface;
 use App\Contracts\Daos\FixtureDaoInterface;
 use App\Contracts\Daos\ReportDaoInterface;
 use App\Contracts\Daos\SquadDaoInterface;
