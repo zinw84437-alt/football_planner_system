@@ -25,7 +25,12 @@
   let activeDetailId = null;
 
   function getLang() {
-    return document.documentElement.getAttribute('data-lang') || 'my';
+    if ((document.documentElement.lang || '').toLowerCase() === 'en') {
+      return 'en';
+    }
+    return localStorage.getItem('football-planner-language') === 'en'
+      ? 'en'
+      : 'my';
   }
 
   function t(en, my) {
@@ -308,6 +313,14 @@
 
   window.addEventListener('fp:languagechange', function () {
     renderSessions();
+    if (activeDetailId && detailModal && !detailModal.hidden) {
+      const activeItem = sessions.find(function (s) {
+        return String(s.id) === String(activeDetailId);
+      });
+      if (activeItem) {
+        openDetailModal(activeItem);
+      }
+    }
   });
 
   loadTraining();

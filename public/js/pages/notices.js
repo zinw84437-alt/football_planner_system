@@ -26,7 +26,12 @@
   let noticesCache = [];
 
   function getLang() {
-    return document.documentElement.getAttribute('data-lang') || 'my';
+    if ((document.documentElement.lang || '').toLowerCase() === 'en') {
+      return 'en';
+    }
+    return localStorage.getItem('football-planner-language') === 'en'
+      ? 'en'
+      : 'my';
   }
 
   function t(en, my) {
@@ -235,7 +240,7 @@
       const editId = editIdInput?.value || '';
       const url = editId ? apiUrl('/api/notices/' + editId) : apiUrl('/api/notices');
       const method = editId ? 'PUT' : 'POST';
-      const activeScope = sessionStorage.getItem('fp_admin_scope') || 'varsity';
+      const activeScope = localStorage.getItem('football-planner-admin-scope') || 'varsity';
 
       const res = await fetch(url, {
         method: method,
