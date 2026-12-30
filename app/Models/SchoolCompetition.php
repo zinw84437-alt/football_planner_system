@@ -46,6 +46,7 @@ class SchoolCompetition extends Model
         'venue',
         'status',
         'notes',
+        'rules_json',
         'created_by',
     ];
 }

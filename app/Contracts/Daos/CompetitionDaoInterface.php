@@ -68,7 +68,8 @@ interface CompetitionDaoInterface
      */
     public function teamNameExists(
         int $competitionId,
-        string $teamName
+        string $teamName,
+        ?int $exceptTeamId = null
     ): bool;
 
     /**
@@ -77,6 +78,11 @@ interface CompetitionDaoInterface
      * @param array<string, mixed> $data
      */
     public function createTeam(array $data): int;
+
+    /**
+     * Update a participating team by ID.
+     */
+    public function updateTeam(int $teamId, array $data): void;
 
     /**
      * Delete a participating team by ID.
@@ -91,7 +97,7 @@ interface CompetitionDaoInterface
     public function listSquadPlayers(int $competitionId): array;
 
     /**
-     * List all players available for squad assignment.
+     * List all school players available for squad assignment.
      *
      * @return list<array<string, mixed>>
      */
@@ -101,6 +107,11 @@ interface CompetitionDaoInterface
      * Check whether a player exists in the players table.
      */
     public function playerExists(int $playerId): bool;
+
+    /**
+     * Find a school team player by exact case-insensitive name.
+     */
+    public function findSchoolPlayerByName(string $fullName): ?array;
 
     /**
      * Check whether a player is already assigned in the competition.
@@ -116,6 +127,64 @@ interface CompetitionDaoInterface
      * @param array<string, mixed> $data
      */
     public function assignPlayer(array $data): int;
+
+    /**
+     * Create a tournament-only custom player and return its ID.
+     */
+    public function createCustomPlayer(array $data): int;
+
+    /**
+     * Find a squad assignment with player metadata.
+     */
+    public function findAssignment(int $assignmentId): ?array;
+
+    /**
+     * Update an existing squad assignment and optional custom player name.
+     */
+    public function updateSquadPlayer(
+        int $assignmentId,
+        array $assignData,
+        ?string $customPlayerName = null
+    ): void;
+
+    /**
+     * Check whether a competition with the same name and season exists.
+     */
+    public function competitionNameSeasonExists(
+        string $name,
+        string $season,
+        ?int $exceptId = null
+    ): bool;
+
+    /**
+     * Count unfinished scheduled matches in a competition.
+     */
+    public function countUnfinishedMatches(int $competitionId): int;
+
+    /**
+     * Assign a group label to a competition team.
+     */
+    public function updateTeamGroup(int $teamId, string $groupName): void;
+
+    /**
+     * Insert generated competition matches in batch.
+     */
+    public function createCompetitionMatches(array $rows): int;
+
+    /**
+     * List active coach user accounts for assignment.
+     */
+    public function listCoaches(): array;
+
+    /**
+     * List matches belonging to a competition.
+     */
+    public function listCompetitionMatches(int $competitionId): array;
+
+    /**
+     * Link a coach account to a competition team.
+     */
+    public function assignCoachToTeam(?int $coachId, int $teamId): void;
 
     /**
      * Remove a squad assignment by ID.

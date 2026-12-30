@@ -73,18 +73,25 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
     )->name('api.settings.logo');
 });
 
-Route::middleware(['planner.auth', 'role:admin'])->group(function () {
-    // Competitions & Squad Assignment Management (Module 5 - Admin Only)
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
     Route::get('/competitions', [CompetitionController::class, 'index'])
         ->name('competitions.index');
     Route::get('/api/competitions', [CompetitionController::class, 'list'])
         ->name('api.competitions.list');
+});
+
+Route::middleware(['planner.auth', 'role:admin'])->group(function () {
+    // Competitions & Squad Assignment Management (Module 5 - Admin Only)
     Route::post('/api/competitions', [CompetitionController::class, 'store'])
         ->name('api.competitions.store');
     Route::put(
         '/api/competitions/{id}',
         [CompetitionController::class, 'update']
     )->name('api.competitions.update');
+    Route::patch(
+        '/api/competitions/{id}/status',
+        [CompetitionController::class, 'updateStatus']
+    )->name('api.competitions.status');
     Route::delete(
         '/api/competitions/{id}',
         [CompetitionController::class, 'destroy']
@@ -93,14 +100,42 @@ Route::middleware(['planner.auth', 'role:admin'])->group(function () {
         '/api/competitions/{competitionId}/teams',
         [CompetitionController::class, 'storeTeam']
     )->name('api.competitions.teams.store');
+    Route::put(
+        '/api/competition-teams/{teamId}',
+        [CompetitionController::class, 'updateTeam']
+    )->name('api.competitions.teams.update');
     Route::delete(
         '/api/competition-teams/{teamId}',
         [CompetitionController::class, 'destroyTeam']
     )->name('api.competitions.teams.destroy');
     Route::post(
+        '/api/competitions/{competitionId}/draw-groups',
+        [CompetitionController::class, 'drawGroups']
+    )->name('api.competitions.draw_groups');
+    Route::post(
+        '/api/competitions/{competitionId}/draw-fixtures',
+        [CompetitionController::class, 'drawFixtures']
+    )->name('api.competitions.draw_fixtures');
+    Route::post(
+        '/api/competitions/{competitionId}/matches',
+        [CompetitionController::class, 'storeMatch']
+    )->name('api.competitions.matches.store');
+    Route::put(
+        '/api/competitions/{id}/rules',
+        [CompetitionController::class, 'updateRules']
+    )->name('api.competitions.rules.update');
+    Route::delete(
+        '/api/competitions/{id}/rules',
+        [CompetitionController::class, 'clearRules']
+    )->name('api.competitions.rules.clear');
+    Route::post(
         '/api/competitions/{competitionId}/squad',
         [CompetitionController::class, 'assignPlayer']
     )->name('api.competitions.squad.assign');
+    Route::put(
+        '/api/competition-squad/{assignmentId}',
+        [CompetitionController::class, 'updatePlayer']
+    )->name('api.competitions.squad.update');
     Route::delete(
         '/api/competition-squad/{assignmentId}',
         [CompetitionController::class, 'removePlayer']

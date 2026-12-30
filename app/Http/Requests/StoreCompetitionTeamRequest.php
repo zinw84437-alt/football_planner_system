@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Form request for adding a participating team to a competition.
+ * Form request for creating or updating a competition participating team.
  *
  * @category Request
  * @package  FootballPlannerSystem
@@ -36,6 +36,7 @@ class StoreCompetitionTeamRequest extends FormRequest
         return [
             'team_name' => ['required', 'string', 'max:120'],
             'group_name' => ['nullable', 'string', 'max:80'],
+            'coach_id' => ['nullable', 'integer'],
         ];
     }
 }

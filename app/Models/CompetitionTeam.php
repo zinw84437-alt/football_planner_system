@@ -41,5 +41,6 @@ class CompetitionTeam extends Model
         'competition_id',
         'team_name',
         'group_name',
+        'coach_id',
     ];
 }

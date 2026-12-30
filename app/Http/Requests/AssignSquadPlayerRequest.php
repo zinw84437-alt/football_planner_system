@@ -35,10 +35,16 @@ class AssignSquadPlayerRequest extends FormRequest
     {
         return [
             'competition_team_id' => ['required', 'integer'],
-            'player_id' => ['required', 'integer'],
+            'player_id' => ['nullable', 'integer', 'required_without:player_name'],
+            'player_name' => [
+                'nullable',
+                'string',
+                'max:120',
+                'required_without:player_id',
+            ],
             'shirt_number' => ['nullable', 'integer', 'min:1', 'max:99'],
             'position' => ['nullable', 'string', 'max:50'],
-            'lineup_role' => ['required', 'in:starter,bench,reserve'],
+            'lineup_role' => ['nullable', 'in:starter,bench,reserve'],
         ];
     }
 }

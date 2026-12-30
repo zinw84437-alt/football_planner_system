@@ -38,7 +38,7 @@ class StoreCompetitionRequest extends FormRequest
             'season' => ['nullable', 'string', 'max:30'],
             'format' => ['required', 'in:round_robin,groups'],
             'starts_on' => ['nullable', 'date'],
-            'ends_on' => ['nullable', 'date'],
+            'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
             'venue' => ['nullable', 'string', 'max:190'],
             'status' => ['required', 'in:planning,active,completed'],
             'notes' => ['nullable', 'string', 'max:2000'],
