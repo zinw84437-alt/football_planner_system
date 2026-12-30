@@ -143,10 +143,10 @@
             <h2 data-my="အသင်းတံဆိပ်" data-en="Club Logo">အသင်းတံဆိပ်</h2>
             <p
                 class="settings-hint"
-                data-my="PNG, JPG သို့မဟုတ် WEBP ပုံ (အများဆုံး 2MB) တင်နိုင်ပါသည်။"
-                data-en="Upload a PNG, JPG, or WEBP logo (max 2MB)."
+                data-my="PNG, JPG သို့မဟုတ် WEBP ပုံ (အများဆုံး 3MB) တင်နိုင်ပါသည်။"
+                data-en="Upload a PNG, JPG, or WEBP logo (max 3MB)."
             >
-                PNG, JPG သို့မဟုတ် WEBP ပုံ (အများဆုံး 2MB) တင်နိုင်ပါသည်။
+                PNG, JPG သို့မဟုတ် WEBP ပုံ (အများဆုံး 3MB) တင်နိုင်ပါသည်။
             </p>
 
             <div class="logo-preview-box">

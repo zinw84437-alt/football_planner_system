@@ -26,6 +26,12 @@
                 ပင်မစာမျက်နှာ
             </span>
         </a>
+        @if (in_array(auth()->user()?->role ?? 'guest', ['admin', 'coach', 'player'], true))
+            <a href="{{ route('player.dashboard') }}" class="sidebar-link {{ request()->routeIs('player.dashboard') ? 'is-active' : '' }}">
+                <span aria-hidden="true">🏃</span>
+                <span class="sidebar-link-label" data-my="ကစားသမား ဒိုင်ခွက်" data-en="Player Hub">ကစားသမား ဒိုင်ခွက်</span>
+            </a>
+        @endif
         <a href="{{ route('fixtures.index') }}" class="sidebar-link {{ request()->routeIs('fixtures.index') ? 'is-active' : '' }}">
             <span aria-hidden="true">⚽</span>
             <span
@@ -55,6 +61,12 @@
                 အမှတ်ပေးဇယား
             </span>
         </a>
+        @if (in_array(auth()->user()?->role ?? 'guest', ['admin', 'coach'], true))
+            <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports.index') ? 'is-active' : '' }}">
+                <span aria-hidden="true">📋</span>
+                <span class="sidebar-link-label" data-my="လိုအပ်ချက် အစီရင်ခံစာ" data-en="Coach Reports">လိုအပ်ချက် အစီရင်ခံစာ</span>
+            </a>
+        @endif
 
         @if ($role === 'admin')
             <a
@@ -72,7 +84,7 @@
             </a>
         @endif
 
-        @if (in_array($role, ['admin', 'coach'], true))
+        @if ($role === 'admin' || ($role === 'coach' && (!empty(auth()->user()?->coach_team_id) || empty(auth()->user()?->coach_competition_team_id))))
             <a
                 href="{{ route('settings.index') }}"
                 class="sidebar-link {{ request()->routeIs('settings.index') ? 'is-active' : '' }}"

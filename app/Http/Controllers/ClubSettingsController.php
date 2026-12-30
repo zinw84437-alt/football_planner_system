@@ -14,6 +14,8 @@ use App\Http\Requests\UpdateClubSettingsRequest;
 use App\Http\Requests\UploadClubLogoRequest;
 use App\Contracts\Services\ClubSettingsServiceInterface;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -34,10 +36,37 @@ class ClubSettingsController extends Controller
     }
 
     /**
+     * Block competition-only coaches from Varsity club settings endpoints.
+     */
+    private function denyIfInternalCoach(Request $request): JsonResponse|Response|null
+    {
+        $user = $request->user();
+        $isInternalCoach = $user
+            && $user->role === 'coach'
+            && !empty($user->coach_competition_team_id)
+            && empty($user->coach_team_id);
+
+        if (!$isInternalCoach) {
+            return null;
+        }
+
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        return response()->view('errors.403', [], 403);
+    }
+
+    /**
      * Display the club settings page.
      */
-    public function index(): View
+    public function index(Request $request): View|Response
     {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         $data = $this->clubSettingsService->getProfileData();
 
         return view('settings.index', [
@@ -48,8 +77,13 @@ class ClubSettingsController extends Controller
     /**
      * Return club settings and team profile as JSON.
      */
-    public function show(): JsonResponse
+    public function show(Request $request): JsonResponse|Response
     {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         return response()->json(
             $this->clubSettingsService->getProfileData()
         );
@@ -58,8 +92,13 @@ class ClubSettingsController extends Controller
     /**
      * Update club settings and team profile.
      */
-    public function update(UpdateClubSettingsRequest $request): JsonResponse
+    public function update(UpdateClubSettingsRequest $request): JsonResponse|Response
     {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         $result = $this->clubSettingsService->updateProfile(
             $request->validated()
         );
@@ -70,8 +109,13 @@ class ClubSettingsController extends Controller
     /**
      * Upload and update the club team logo.
      */
-    public function uploadLogo(UploadClubLogoRequest $request): JsonResponse
+    public function uploadLogo(UploadClubLogoRequest $request): JsonResponse|Response
     {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         $file = $request->file('logo');
         $result = $this->clubSettingsService->updateLogo($file);
 

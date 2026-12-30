@@ -23,7 +23,13 @@ class UpdateClubSettingsRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        $isInternalCoach = $user
+            && $user->role === 'coach'
+            && !empty($user->coach_competition_team_id)
+            && empty($user->coach_team_id);
+
+        return !$isInternalCoach;
     }
 
     /**

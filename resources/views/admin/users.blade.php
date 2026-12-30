@@ -92,12 +92,21 @@
 
                 <div id="playerLinkGroup" class="form-group" hidden>
                     <label
-                        for="userPlayerId"
+                        for="playerPickerSearch"
                         data-my="ချိတ်ဆက်မည့်ကစားသမား"
                         data-en="Link Player"
                     >
                         ချိတ်ဆက်မည့်ကစားသမား
                     </label>
+                    <input
+                        id="playerPickerSearch"
+                        type="text"
+                        class="form-input"
+                        placeholder="ကစားသမားအမည် / နံပါတ် / နေရာ ရှာရန်..."
+                        data-my-placeholder="ကစားသမားအမည် / နံပါတ် / နေရာ ရှာရန်..."
+                        data-en-placeholder="Search player name, #number, or position..."
+                        autocomplete="off"
+                    >
                     <select id="userPlayerId" name="player_id" class="form-input">
                         <option value="">-- Select Player --</option>
                     </select>
