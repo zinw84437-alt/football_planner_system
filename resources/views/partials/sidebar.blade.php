@@ -26,8 +26,7 @@
                 ပင်မစာမျက်နှာ
             </span>
         </a>
-
-        @if ($role === 'admin')
+        @if ($role === 'admin' || ($role === 'coach' && !empty($currentUser?->coach_competition_team_id)) || $role === 'player')
             <a
                 href="{{ route('competitions.index') }}"
                 class="sidebar-link {{ request()->routeIs('competitions.index') ? 'is-active' : '' }}"
@@ -43,7 +42,13 @@
             </a>
         @endif
 
-        <a href="#fixtures" class="sidebar-link">
+        @if (in_array(auth()->user()?->role ?? 'guest', ['admin', 'coach', 'player'], true))
+            <a href="{{ route('player.dashboard') }}" class="sidebar-link {{ request()->routeIs('player.dashboard') ? 'is-active' : '' }}">
+                <span aria-hidden="true">🏃</span>
+                <span class="sidebar-link-label" data-my="ကစားသမား ဒိုင်ခွက်" data-en="Player Hub">ကစားသမား ဒိုင်ခွက်</span>
+            </a>
+        @endif
+        <a href="{{ route('fixtures.index') }}" class="sidebar-link {{ request()->routeIs('fixtures.index') ? 'is-active' : '' }}">
             <span aria-hidden="true">⚽</span>
             <span
                 class="sidebar-link-label"
@@ -66,8 +71,7 @@
                 လေ့ကျင့်ရေး
             </span>
         </a>
-
-        <a href="#league" class="sidebar-link">
+        <a href="{{ route('fixtures.index') }}#standings" class="sidebar-link">
             <span aria-hidden="true">♛</span>
             <span class="sidebar-link-label" data-my="အမှတ်ပေးဇယား" data-en="League Table">
                 အမှတ်ပေးဇယား
@@ -87,5 +91,11 @@
                 အသင်းဆက်တင်များ
             </span>
         </a>
+        @if (in_array(auth()->user()?->role ?? 'guest', ['admin', 'coach'], true))
+            <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports.index') ? 'is-active' : '' }}">
+                <span aria-hidden="true">📋</span>
+                <span class="sidebar-link-label" data-my="လိုအပ်ချက် အစီရင်ခံစာ" data-en="Coach Reports">လိုအပ်ချက် အစီရင်ခံစာ</span>
+            </a>
+        @endif
     </nav>
 </aside>
