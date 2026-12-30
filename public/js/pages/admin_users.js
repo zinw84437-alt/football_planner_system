@@ -176,7 +176,6 @@
       pwdInput.type = "password";
     }
     if (toggleBtn) {
-      toggleBtn.textContent = "Show";
       toggleBtn.setAttribute("aria-pressed", "false");
       toggleBtn.setAttribute("aria-label", "Show password");
     }
@@ -296,7 +295,6 @@
         if (!pwdInput) return;
         var show = pwdInput.type === "password";
         pwdInput.type = show ? "text" : "password";
-        togglePwdBtn.textContent = show ? "Hide" : "Show";
         togglePwdBtn.setAttribute("aria-pressed", show ? "true" : "false");
         togglePwdBtn.setAttribute("aria-label", show ? "Hide password" : "Show password");
       });

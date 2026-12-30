@@ -58,7 +58,7 @@
                         >
                             စကားဝှက်
                         </label>
-                        <div class="password-input-wrap">
+                        <div class="password-wrap">
                             <input
                                 id="userPassword"
                                 name="password"
@@ -70,12 +70,13 @@
                                 type="button"
                                 id="toggleUserPassword"
                                 class="password-toggle-btn"
+                                data-my-title="စကားဝှက်ပြရန်"
+                                data-en-title="Show password"
+                                title="စကားဝှက်ပြရန်"
                                 aria-label="Show password"
                                 aria-pressed="false"
-                                data-my="ပြ"
-                                data-en="Show"
                             >
-                                Show
+                                👁
                             </button>
                         </div>
                     </div>
