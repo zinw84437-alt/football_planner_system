@@ -58,13 +58,26 @@
                         >
                             စကားဝှက်
                         </label>
-                        <input
-                            id="userPassword"
-                            name="password"
-                            type="password"
-                            class="form-input"
-                            minlength="6"
-                        />
+                        <div class="password-input-wrap">
+                            <input
+                                id="userPassword"
+                                name="password"
+                                type="password"
+                                class="form-input"
+                                minlength="6"
+                            />
+                            <button
+                                type="button"
+                                id="toggleUserPassword"
+                                class="password-toggle-btn"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                                data-my="ပြ"
+                                data-en="Show"
+                            >
+                                Show
+                            </button>
+                        </div>
                     </div>
                 </div>
 

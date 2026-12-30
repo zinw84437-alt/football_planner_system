@@ -169,11 +169,25 @@
     });
   }
 
+  function resetPasswordVisibility() {
+    var pwdInput = document.getElementById("userPassword");
+    var toggleBtn = document.getElementById("toggleUserPassword");
+    if (pwdInput) {
+      pwdInput.type = "password";
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = "Show";
+      toggleBtn.setAttribute("aria-pressed", "false");
+      toggleBtn.setAttribute("aria-label", "Show password");
+    }
+  }
+
   function startEdit(u) {
     state.editingUser = u;
     document.getElementById("editUserId").value = u.id;
     document.getElementById("userFullName").value = u.full_name;
     document.getElementById("userPassword").value = "";
+    resetPasswordVisibility();
     document.getElementById("userRole").value = u.role;
     var searchInput = document.getElementById("playerPickerSearch");
     if (searchInput) {
@@ -199,6 +213,7 @@
   function resetForm() {
     state.editingUser = null;
     document.getElementById("adminUserForm").reset();
+    resetPasswordVisibility();
     document.getElementById("editUserId").value = "";
     document.getElementById("userFormTitle").textContent = "Create Account";
     document.getElementById("cancelEditBtn").hidden = true;
@@ -271,6 +286,19 @@
     if (playerSearchInput) {
       playerSearchInput.addEventListener("input", function () {
         renderSelectOptions(state.editingUser, playerSearchInput.value);
+      });
+    }
+
+    var togglePwdBtn = document.getElementById("toggleUserPassword");
+    if (togglePwdBtn) {
+      togglePwdBtn.addEventListener("click", function () {
+        var pwdInput = document.getElementById("userPassword");
+        if (!pwdInput) return;
+        var show = pwdInput.type === "password";
+        pwdInput.type = show ? "text" : "password";
+        togglePwdBtn.textContent = show ? "Hide" : "Show";
+        togglePwdBtn.setAttribute("aria-pressed", show ? "true" : "false");
+        togglePwdBtn.setAttribute("aria-label", show ? "Hide password" : "Show password");
       });
     }
 
