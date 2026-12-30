@@ -37,8 +37,12 @@
                 နည်းပြ အသင်းလူစာရင်းနှင့် ပွဲထွက်စာရင်း
             </h1>
             <p class="squad-subtitle">
-                <span data-my="အသင်းအမှတ် -" data-en="Team Scope #">အသင်းအမှတ် -</span>
-                <strong>#{{ $overview['teamId'] ?? 1 }}</strong>
+                @if (($overview['teamId'] ?? 0) > 0)
+                    <span data-my="အသင်းအမှတ် -" data-en="Team Scope #">အသင်းအမှတ် -</span>
+                    <strong>#{{ $overview['teamId'] }}</strong>
+                @else
+                    <span data-my="သက်ဆိုင်ရာအသင်းဖော်စာရင်း" data-en="Teammate Roster">သက်ဆိုင်ရာအသင်းဖော်စာရင်း</span>
+                @endif
                 <span data-my="| ကစားသမားနေရာ၊ ဂျာစီနံပါတ်၊ အသင်းခေါင်းဆောင်နှင့် ပွဲထွက်စာရင်း" data-en="| Positions, shirt numbers, captain badge & lineups">
                     | ကစားသမားနေရာ၊ ဂျာစီနံပါတ်၊ အသင်းခေါင်းဆောင်နှင့် ပွဲထွက်စာရင်း
                 </span>
@@ -79,13 +83,29 @@
             <button type="button" class="filter-tab" data-lineup="bench" data-my="အရန်ခုံ (Bench)" data-en="Bench">အရန်ခုံ (Bench)</button>
             <button type="button" class="filter-tab" data-lineup="reserve" data-my="အရန်စာရင်း (Reserve)" data-en="Reserve">အရန်စာရင်း (Reserve)</button>
         </div>
-        <select id="positionFilter" class="form-select" aria-label="Filter by position">
-            <option value="all" data-my="နေရာအားလုံး (All)" data-en="All Positions">နေရာအားလုံး (All)</option>
-            <option value="GK">GK - Goalkeeper</option>
-            <option value="DF">DF - Defender</option>
-            <option value="MF">MF - Midfielder</option>
-            <option value="FW">FW - Forward</option>
-        </select>
+        <div class="squad-toolbar-filters">
+            <input
+                type="search"
+                id="squadSearchInput"
+                class="form-select"
+                data-my-placeholder="ကစားသမားအမည် / နံပါတ် ရှာရန်..."
+                data-en-placeholder="Search player or #..."
+                placeholder="ကစားသမားအမည် / နံပါတ် ရှာရန်..."
+            />
+            <select id="positionFilter" class="form-select" aria-label="Filter by position">
+                <option value="all" data-my="နေရာအားလုံး (All)" data-en="All Positions">နေရာအားလုံး (All)</option>
+                <option value="GK">GK - Goalkeeper</option>
+                <option value="DF">DF - Defender</option>
+                <option value="MF">MF - Midfielder</option>
+                <option value="FW">FW - Forward</option>
+            </select>
+            <select id="availabilityFilter" class="form-select" aria-label="Filter by availability">
+                <option value="all" data-my="ကြံ့ခိုင်မှုအားလုံး" data-en="All Status">ကြံ့ခိုင်မှုအားလုံး</option>
+                <option value="available">Available</option>
+                <option value="injured">Injured</option>
+                <option value="unavailable">Unavailable</option>
+            </select>
+        </div>
     </div>
 
     <div id="squadAlert" class="squad-alert" hidden></div>
@@ -98,6 +118,7 @@
                     <th data-my="ကစားသမားအမည်" data-en="Player">ကစားသမားအမည်</th>
                     <th data-my="နေရာ" data-en="Pos">နေရာ</th>
                     <th data-my="ပွဲထွက်အဆင့်" data-en="Lineup">ပွဲထွက်အဆင့်</th>
+                    <th data-my="ပွဲ / ဂိုး" data-en="Apps / Goals">ပွဲ / ဂိုး</th>
                     <th data-my="အခြေအနေ" data-en="Status">အခြေအနေ</th>
                     @if ($canManage)
                         <th data-my="လုပ်ဆောင်ချက်" data-en="Actions">လုပ်ဆောင်ချက်</th>
@@ -156,12 +177,28 @@
                             </select>
                         </label>
                     </div>
-                    <label class="checkbox-field">
-                        <input type="checkbox" id="isCaptainInput" />
-                        <span data-my="အသင်းခေါင်းဆောင် (Captain Badge) သတ်မှတ်မည်" data-en="Assign Captain Badge (C)">
-                            အသင်းခေါင်းဆောင် (Captain Badge) သတ်မှတ်မည်
-                        </span>
+                    <div class="form-row">
+                        <label class="form-field">
+                            <span data-my="ကစားပွဲ (Apps)" data-en="Apps">ကစားပွဲ (Apps)</span>
+                            <input type="number" id="appsInput" min="0" max="999" value="0" />
+                        </label>
+                        <label class="form-field">
+                            <span data-my="သွင်းဂိုး (Goals)" data-en="Goals">သွင်းဂိုး (Goals)</span>
+                            <input type="number" id="goalsInput" min="0" max="999" value="0" />
+                        </label>
+                    </div>
+                    <label class="form-field">
+                        <span data-my="ကြံ့ခိုင်မှုမှတ်ချက်" data-en="Availability Note">ကြံ့ခိုင်မှုမှတ်ချက်</span>
+                        <input type="text" id="availabilityNoteInput" maxlength="255" placeholder="Optional fitness or medical note..." />
                     </label>
+                    @if (($currentRole ?? 'guest') === 'coach')
+                        <label class="checkbox-field">
+                            <input type="checkbox" id="isCaptainInput" />
+                            <span data-my="အသင်းခေါင်းဆောင် (Captain Badge) သတ်မှတ်မည်" data-en="Assign Captain Badge (C)">
+                                အသင်းခေါင်းဆောင် (Captain Badge) သတ်မှတ်မည်
+                            </span>
+                        </label>
+                    @endif
                     <div class="modal-actions">
                         <button type="button" id="cancelModalBtn" class="btn-secondary" data-my="ပယ်ဖျက်မည်" data-en="Cancel">
                             ပယ်ဖျက်မည်

@@ -15,6 +15,7 @@ use App\Http\Requests\StoreSquadPlayerRequest;
 use App\Http\Requests\UpdateSquadPlayerRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -40,10 +41,41 @@ class SquadController extends Controller
     }
 
     /**
+     * Block internal-competition-only coaches from Varsity squad management.
+     */
+    private function denyIfInternalCoach(
+        Request $request
+    ): JsonResponse|Response|null {
+        $user = $request->user();
+        $isInternalCoach = $user
+            && $user->role === 'coach'
+            && !empty($user->coach_competition_team_id)
+            && empty($user->coach_team_id);
+
+        if (!$isInternalCoach) {
+            return null;
+        }
+
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Forbidden.',
+            ], 403);
+        }
+
+        return response()->view('errors.403', [], 403);
+    }
+
+    /**
      * Render the coach squad management page.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         $overview = $this->squadService->getSquadOverview($request->user());
 
         return view('squad.index', [
@@ -57,6 +89,11 @@ class SquadController extends Controller
      */
     public function list(Request $request): JsonResponse
     {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         $overview = $this->squadService->getSquadOverview($request->user());
 
         return response()->json([
@@ -70,6 +107,11 @@ class SquadController extends Controller
      */
     public function store(StoreSquadPlayerRequest $request): JsonResponse
     {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         try {
             $player = $this->squadService->createPlayer(
                 $request->validated(),
@@ -95,6 +137,11 @@ class SquadController extends Controller
         UpdateSquadPlayerRequest $request,
         int $id
     ): JsonResponse {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         try {
             $player = $this->squadService->updatePlayer(
                 $id,
@@ -119,6 +166,11 @@ class SquadController extends Controller
      */
     public function destroy(Request $request, int $id): JsonResponse
     {
+        $denied = $this->denyIfInternalCoach($request);
+        if ($denied !== null) {
+            return $denied;
+        }
+
         try {
             $this->squadService->deletePlayer($id, $request->user());
 
