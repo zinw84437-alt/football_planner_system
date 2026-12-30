@@ -17,6 +17,7 @@ use App\Http\Requests\StoreMatchEventRequest;
 use App\Http\Requests\UpdateMatchResultRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -54,6 +55,26 @@ class FixtureController extends Controller
         return view('fixtures.index', [
             'overview' => $overview,
             'currentRole' => $request->user()?->role ?? 'guest',
+        ]);
+    }
+
+    /**
+     * Render the tournament league standings and published rules page.
+     */
+    public function league(Request $request): View|Response
+    {
+        $user = $request->user();
+        $isVarsityCoach = $user
+            && $user->role === 'coach'
+            && empty($user->coach_competition_team_id);
+
+        if ($isVarsityCoach) {
+            return response()->view('errors.403', [], 403);
+        }
+
+        return view('league.index', [
+            'league' => $this->fixtureService->getLeagueData(),
+            'currentRole' => $user?->role ?? 'guest',
         ]);
     }
 

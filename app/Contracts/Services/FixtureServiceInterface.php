@@ -26,6 +26,11 @@ interface FixtureServiceInterface
     public function getOverview(?int $competitionId = null): array;
 
     /**
+     * Get tournament standings, rules, podiums, and club table for /league.
+     */
+    public function getLeagueData(): array;
+
+    /**
      * Create an individual fixture or competition match.
      *
      * @param array<string, mixed> $payload
