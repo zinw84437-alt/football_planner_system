@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * SystemName : Football Planner System
- * ModuleName : Fixtures
+ * ModuleName : Competition
  */
 class CompetitionMatch extends Model
 {
@@ -40,12 +40,16 @@ class CompetitionMatch extends Model
     protected $fillable = [
         'competition_id',
         'group_name',
+        'stage',
         'home_team_id',
+        'home_placeholder',
         'away_team_id',
+        'away_placeholder',
         'kickoff',
         'venue',
         'home_score',
         'away_score',
+        'decided_winner_id',
         'status',
     ];
 }

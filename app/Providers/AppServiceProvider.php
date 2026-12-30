@@ -11,21 +11,25 @@
 namespace App\Providers;
 
 use App\Contracts\Daos\AuthDaoInterface;
+use App\Contracts\Daos\CompetitionDaoInterface;
 use App\Contracts\Daos\FixtureDaoInterface;
 use App\Contracts\Daos\PlayerDashboardDaoInterface;
 use App\Contracts\Daos\ReportDaoInterface;
 use App\Contracts\Daos\SquadDaoInterface;
 use App\Contracts\Services\AuthServiceInterface;
+use App\Contracts\Services\CompetitionServiceInterface;
 use App\Contracts\Services\FixtureServiceInterface;
 use App\Contracts\Services\PlayerDashboardServiceInterface;
 use App\Contracts\Services\ReportServiceInterface;
 use App\Contracts\Services\SquadServiceInterface;
 use App\Daos\AuthDao;
+use App\Daos\CompetitionDao;
 use App\Daos\FixtureDao;
 use App\Daos\PlayerDashboardDao;
 use App\Daos\ReportDao;
 use App\Daos\SquadDao;
 use App\Services\AuthService;
+use App\Services\CompetitionService;
 use App\Services\FixtureService;
 use App\Services\PlayerDashboardService;
 use App\Services\ReportService;
@@ -45,6 +49,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(AuthDaoInterface::class, AuthDao::class);
         $this->app->bind(AuthServiceInterface::class, AuthService::class);
+        $this->app->bind(
+            CompetitionDaoInterface::class,
+            CompetitionDao::class
+        );
+        $this->app->bind(
+            CompetitionServiceInterface::class,
+            CompetitionService::class
+        );
         $this->app->bind(SquadDaoInterface::class, SquadDao::class);
         $this->app->bind(SquadServiceInterface::class, SquadService::class);
 
