@@ -13,6 +13,9 @@
         </button>
 
         <div class="topbar-title-group">
+            <span class="topbar-breadcrumb">
+                UCSH Football / @yield('page-title-en', 'Overview')
+            </span>
             <h1
                 class="topbar-title"
                 data-my="@yield('page-title-my', 'ပင်မစာမျက်နှာ')"
@@ -51,16 +54,42 @@
             </div>
         </div>
 
+        @auth
+            <span class="topbar-role-pill">
+                {{ $user?->role === 'admin' ? 'Administrator' : $displayRole }}
+            </span>
+        @endauth
+
         <div class="profile-menu-wrap" data-profile-menu>
             <button type="button" class="profile-trigger">
-                <span class="profile-avatar">{{ $initials }}</span>
+                <span class="profile-avatar">
+                    @if (!empty($user?->profile_image))
+                        <img
+                            src="{{ asset($user->profile_image) }}"
+                            alt=""
+                            style="width:100%;height:100%;object-fit:cover;border-radius:999px;"
+                        />
+                    @else
+                        {{ $initials }}
+                    @endif
+                </span>
                 <span class="profile-trigger-name">{{ $displayName }}</span>
                 <span>▾</span>
             </button>
 
             <div class="profile-dropdown" hidden>
                 <div class="profile-dropdown-header">
-                    <span class="profile-avatar">{{ $initials }}</span>
+                    <span class="profile-avatar">
+                        @if (!empty($user?->profile_image))
+                            <img
+                                src="{{ asset($user->profile_image) }}"
+                                alt=""
+                                style="width:100%;height:100%;object-fit:cover;border-radius:999px;"
+                            />
+                        @else
+                            {{ $initials }}
+                        @endif
+                    </span>
                     <div class="profile-dropdown-meta">
                         <strong>{{ $displayName }}</strong>
                         <span class="profile-dropdown-email">
@@ -91,17 +120,58 @@
                     </button>
 
                     @auth
-                        <a href="#profile" class="profile-dropdown-item">
-                            <span
-                                class="profile-item-label"
-                                data-my="ပရိုဖိုင်"
-                                data-en="Profile"
+                        @if (Route::has('profile.index'))
+                            <a
+                                href="{{ route('profile.index') }}"
+                                class="profile-dropdown-item"
                             >
-                                ပရိုဖိုင်
-                            </span>
-                        </a>
+                                <span
+                                    class="profile-item-label"
+                                    data-my="ပရိုဖိုင် ပြင်ဆင်မည်"
+                                    data-en="Edit Profile"
+                                >
+                                    ပရိုဖိုင် ပြင်ဆင်မည်
+                                </span>
+                            </a>
+                        @endif
+                        @if (($user?->role ?? '') === 'admin' && Route::has('admin.users'))
+                            <a
+                                href="{{ route('admin.users') }}"
+                                class="profile-dropdown-item"
+                            >
+                                <span
+                                    class="profile-item-label"
+                                    data-my="အကောင့်စီမံခန့်ခွဲမှု"
+                                    data-en="Manage Accounts"
+                                >
+                                    အကောင့်စီမံခန့်ခွဲမှု
+                                </span>
+                            </a>
+                        @endif
+                        <form
+                            method="POST"
+                            action="{{ route('logout') }}"
+                            class="profile-logout-form"
+                        >
+                            @csrf
+                            <button
+                                type="submit"
+                                class="profile-dropdown-item profile-logout-btn"
+                            >
+                                <span
+                                    class="profile-item-label"
+                                    data-my="ထွက်ရန်"
+                                    data-en="Sign out"
+                                >
+                                    ထွက်ရန်
+                                </span>
+                            </button>
+                        </form>
                     @else
-                        <a href="#login" class="profile-dropdown-item">
+                        <a
+                            href="{{ route('login') }}"
+                            class="profile-dropdown-item"
+                        >
                             <span
                                 class="profile-item-label"
                                 data-my="ဝင်ရောက်ရန်"
