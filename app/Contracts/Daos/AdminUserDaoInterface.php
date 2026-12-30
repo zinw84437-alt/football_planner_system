@@ -50,6 +50,14 @@ interface AdminUserDaoInterface
     public function emailExists(string $email, ?int $ignoreUserId = null): bool;
 
     /**
+     * Check whether a username already exists.
+     */
+    public function fullNameExists(
+        string $fullName,
+        ?int $ignoreUserId = null
+    ): bool;
+
+    /**
      * Check whether a player ID exists.
      */
     public function playerExists(int $playerId): bool;

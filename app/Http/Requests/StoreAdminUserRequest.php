@@ -35,7 +35,6 @@ class StoreAdminUserRequest extends FormRequest
     {
         return [
             'full_name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:190'],
             'password' => ['required', 'string', 'min:6', 'max:120'],
             'role' => ['required', 'in:admin,coach,player'],
             'player_id' => ['nullable', 'integer'],

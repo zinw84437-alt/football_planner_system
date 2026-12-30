@@ -108,7 +108,7 @@
   function renderUsersTable() {
     var tbody = document.getElementById("usersTableBody");
     if (!state.users.length) {
-      tbody.innerHTML = '<tr><td colspan="6">No accounts found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5">No accounts found.</td></tr>';
       return;
     }
 
@@ -118,25 +118,24 @@
       var isActive = Number(u.is_active) === 1;
 
       tr.innerHTML =
-        "<td></td><td></td><td></td><td></td><td></td>" +
+        "<td></td><td></td><td></td><td></td>" +
         '<td class="action-btns"></td>';
 
       tr.children[0].textContent = u.full_name;
-      tr.children[1].textContent = u.email;
 
       var roleSpan = document.createElement("span");
       roleSpan.className = "badge-role";
       roleSpan.textContent = u.role;
-      tr.children[2].appendChild(roleSpan);
+      tr.children[1].appendChild(roleSpan);
 
-      tr.children[3].textContent = formatLinkText(u);
+      tr.children[2].textContent = formatLinkText(u);
 
       var statusSpan = document.createElement("span");
       statusSpan.className = "badge-status " + (isActive ? "is-active" : "is-disabled");
       statusSpan.textContent = isActive ? "Active" : "Disabled";
-      tr.children[4].appendChild(statusSpan);
+      tr.children[3].appendChild(statusSpan);
 
-      var actions = tr.children[5];
+      var actions = tr.children[4];
 
       var editBtn = document.createElement("button");
       editBtn.type = "button";
@@ -174,7 +173,6 @@
     state.editingUser = u;
     document.getElementById("editUserId").value = u.id;
     document.getElementById("userFullName").value = u.full_name;
-    document.getElementById("userEmail").value = u.email;
     document.getElementById("userPassword").value = "";
     document.getElementById("userRole").value = u.role;
     var searchInput = document.getElementById("playerPickerSearch");
@@ -282,7 +280,6 @@
       var role = document.getElementById("userRole").value;
       var payload = {
         full_name: document.getElementById("userFullName").value,
-        email: document.getElementById("userEmail").value,
         password: document.getElementById("userPassword").value,
         role: role,
         player_id: role === "player" ? (document.getElementById("userPlayerId").value || null) : null,

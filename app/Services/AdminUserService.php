@@ -14,6 +14,7 @@ use App\Contracts\Daos\AdminUserDaoInterface;
 use App\Contracts\Daos\ClubSettingsDaoInterface;
 use App\Contracts\Services\AdminUserServiceInterface;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * SystemName : Football Planner System
@@ -60,10 +61,12 @@ class AdminUserService implements AdminUserServiceInterface
      */
     public function createAccount(array $data): array
     {
-        $email = strtolower(trim((string) ($data['email'] ?? '')));
-        if ($this->adminUserDao->emailExists($email)) {
-            return $this->fail(409, 'Email is already in use.');
+        $fullName = trim((string) ($data['full_name'] ?? ''));
+        if ($this->adminUserDao->fullNameExists($fullName)) {
+            return $this->fail(409, 'Username is already in use.');
         }
+
+        $email = $this->generateInternalEmail($fullName);
 
         $role = (string) ($data['role'] ?? '');
         $playerCheck = $this->resolvePlayerLink($role, $data['player_id'] ?? null);
@@ -106,9 +109,14 @@ class AdminUserService implements AdminUserServiceInterface
             return $this->fail(404, 'Account not found.');
         }
 
-        $email = strtolower(trim((string) ($data['email'] ?? '')));
-        if ($this->adminUserDao->emailExists($email, $id)) {
-            return $this->fail(409, 'Email is already in use.');
+        $fullName = trim((string) ($data['full_name'] ?? ''));
+        if ($this->adminUserDao->fullNameExists($fullName, $id)) {
+            return $this->fail(409, 'Username is already in use.');
+        }
+
+        $email = trim((string) ($existing->email ?? ''));
+        if ($email === '') {
+            $email = $this->generateInternalEmail($fullName, $id);
         }
 
         $role = (string) ($data['role'] ?? '');
@@ -139,7 +147,7 @@ class AdminUserService implements AdminUserServiceInterface
 
         $password = (string) ($data['password'] ?? '');
         $payload = [
-            'full_name' => trim((string) ($data['full_name'] ?? '')),
+            'full_name' => $fullName,
             'email' => $email,
             'role' => $role,
             'player_id' => $playerCheck['player_id'],
@@ -286,6 +294,28 @@ class AdminUserService implements AdminUserServiceInterface
         }
 
         return $this->fail(422, 'Invalid coach team assignment.');
+    }
+
+    /**
+     * Generate a unique internal email address for username-based accounts.
+     */
+    private function generateInternalEmail(
+        string $fullName,
+        ?int $ignoreUserId = null
+    ): string {
+        $base = Str::slug($fullName, '-');
+        if ($base === '') {
+            $base = 'user';
+        }
+
+        $candidate = $base . '@ucsh.local';
+        $suffix = 2;
+        while ($this->adminUserDao->emailExists($candidate, $ignoreUserId)) {
+            $candidate = $base . '-' . $suffix . '@ucsh.local';
+            $suffix++;
+        }
+
+        return $candidate;
     }
 
     /**

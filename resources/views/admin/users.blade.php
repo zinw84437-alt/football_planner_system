@@ -34,8 +34,12 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="userFullName" data-my="အမည်" data-en="Full Name">
-                            အမည်
+                        <label
+                            for="userFullName"
+                            data-my="အသုံးပြုသူအမည် (Username)"
+                            data-en="Username"
+                        >
+                            အသုံးပြုသူအမည် (Username)
                         </label>
                         <input
                             id="userFullName"
@@ -46,21 +50,6 @@
                         />
                     </div>
 
-                    <div class="form-group">
-                        <label for="userEmail" data-my="Email လိပ်စာ" data-en="Email">
-                            Email လိပ်စာ
-                        </label>
-                        <input
-                            id="userEmail"
-                            name="email"
-                            type="email"
-                            class="form-input"
-                            required
-                        />
-                    </div>
-                </div>
-
-                <div class="form-row">
                     <div class="form-group">
                         <label
                             for="userPassword"
@@ -77,7 +66,9 @@
                             minlength="6"
                         />
                     </div>
+                </div>
 
+                <div class="form-row">
                     <div class="form-group">
                         <label for="userRole" data-my="အခန်းကဏ္ဍ" data-en="Role">
                             အခန်းကဏ္ဍ
@@ -162,8 +153,7 @@
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th data-my="အမည်" data-en="Name">အမည်</th>
-                            <th data-my="Email" data-en="Email">Email</th>
+                            <th data-my="အသုံးပြုသူအမည်" data-en="Username">အသုံးပြုသူအမည်</th>
                             <th data-my="အခန်းကဏ္ဍ" data-en="Role">အခန်းကဏ္ဍ</th>
                             <th data-my="ချိတ်ဆက်ထားမှု" data-en="Linked Team / Player">
                                 ချိတ်ဆက်ထားမှု
@@ -176,7 +166,7 @@
                     </thead>
                     <tbody id="usersTableBody">
                         <tr>
-                            <td colspan="6">Loading...</td>
+                            <td colspan="5">Loading...</td>
                         </tr>
                     </tbody>
                 </table>

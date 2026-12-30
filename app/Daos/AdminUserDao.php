@@ -155,6 +155,24 @@ class AdminUserDao implements AdminUserDaoInterface
     }
 
     /**
+     * Check whether a username already exists.
+     */
+    public function fullNameExists(
+        string $fullName,
+        ?int $ignoreUserId = null
+    ): bool {
+        $nameCol = $this->nameColumn();
+        $query = DB::table('users')
+            ->whereRaw("LOWER({$nameCol}) = ?", [strtolower(trim($fullName))]);
+
+        if ($ignoreUserId !== null) {
+            $query->where('id', '<>', $ignoreUserId);
+        }
+
+        return $query->exists();
+    }
+
+    /**
      * Check whether a player ID exists.
      */
     public function playerExists(int $playerId): bool
