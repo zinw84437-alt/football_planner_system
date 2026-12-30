@@ -24,6 +24,16 @@ interface SquadDaoInterface
     public function listPlayersByTeam(int $teamId): array;
 
     /**
+     * Get competition teammates for a school-competition-only player.
+     */
+    public function listCompetitionTeammates(int $playerId): array;
+
+    /**
+     * Check if a player is linked to a user account.
+     */
+    public function isPlayerLinkedToUser(int $id): bool;
+
+    /**
      * Find a player by ID.
      *
      * @return array<string, mixed>|null

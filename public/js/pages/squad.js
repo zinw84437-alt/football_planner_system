@@ -12,7 +12,9 @@
 
   const tableBody = document.getElementById('squadTableBody');
   const alertBox = document.getElementById('squadAlert');
+  const searchInput = document.getElementById('squadSearchInput');
   const positionFilter = document.getElementById('positionFilter');
+  const availabilityFilter = document.getElementById('availabilityFilter');
   const filterTabs = Array.from(document.querySelectorAll('.filter-tab'));
 
   const modal = document.getElementById('playerModal');
@@ -24,6 +26,9 @@
   const positionInput = document.getElementById('positionInput');
   const lineupRoleInput = document.getElementById('lineupRoleInput');
   const availabilityInput = document.getElementById('availabilityInput');
+  const appsInput = document.getElementById('appsInput');
+  const goalsInput = document.getElementById('goalsInput');
+  const availabilityNoteInput = document.getElementById('availabilityNoteInput');
   const isCaptainInput = document.getElementById('isCaptainInput');
 
   let allPlayers = [];
@@ -52,6 +57,28 @@
       .replace(/"/g, '&quot;');
   }
 
+  function isBurmese() {
+    return (document.documentElement.lang || '').toLowerCase().startsWith('my');
+  }
+
+  function formatLineupLabel(role) {
+    if (!isBurmese()) {
+      return role || 'reserve';
+    }
+    if (role === 'starter') return 'ပွဲထွက်';
+    if (role === 'bench') return 'အရန်ခုံ';
+    return 'အရန်';
+  }
+
+  function formatAvailLabel(status) {
+    if (!isBurmese()) {
+      return status || 'available';
+    }
+    if (status === 'injured') return 'ဒဏ်ရာရ';
+    if (status === 'unavailable') return 'မကစားနိုင်';
+    return 'ကစားနိုင်';
+  }
+
   function updateCounts(counts) {
     document.getElementById('countTotal').textContent = counts.total ?? 0;
     document.getElementById('countStarter').textContent = counts.starter ?? 0;
@@ -61,31 +88,52 @@
 
   function renderPlayers() {
     const pos = positionFilter.value;
+    const avail = availabilityFilter ? availabilityFilter.value : 'all';
+    const query = (searchInput?.value || '').trim().toLowerCase();
     const filtered = allPlayers.filter(function (player) {
       const matchLineup = activeLineup === 'all'
         || player.lineup_role === activeLineup;
       const matchPos = pos === 'all' || player.position === pos;
-      return matchLineup && matchPos;
+      const matchAvail = avail === 'all'
+        || (player.availability || 'available') === avail;
+      const matchSearch = !query
+        || String(player.full_name || '').toLowerCase().includes(query)
+        || String(player.shirt_number ?? '').includes(query)
+        || String(player.position || '').toLowerCase().includes(query);
+      return matchLineup && matchPos && matchAvail && matchSearch;
     });
 
     if (filtered.length === 0) {
-      const cols = canManage ? 6 : 5;
+      const cols = canManage ? 7 : 6;
+      const emptyMsg = isBurmese()
+        ? 'ကစားသမားစာရင်း မရှိသေးပါ။'
+        : 'No players in this lineup view.';
       tableBody.innerHTML =
-        '<tr><td colspan="' + cols + '">No players in this lineup view.</td></tr>';
+        '<tr><td colspan="' + cols + '">' + emptyMsg + '</td></tr>';
       return;
     }
+
+    const editText = isBurmese() ? 'ပြင်ရန်' : 'Edit';
+    const delText = isBurmese() ? 'ဖျက်ရန်' : 'Delete';
 
     tableBody.innerHTML = filtered.map(function (player) {
       const captainHtml = player.is_captain
         ? '<span class="captain-badge">C • Captain</span>'
         : '';
-      const roleClass = 'role-' + escapeHtml(player.lineup_role || 'reserve');
+      const roleVal = player.lineup_role || 'reserve';
+      const roleClass = 'role-' + escapeHtml(roleVal);
+      const roleText = formatLineupLabel(roleVal);
+      const availText = formatAvailLabel(player.availability || 'available');
+      const noteHtml = player.availability_note
+        ? '<div class="squad-avail-note">'
+          + escapeHtml(player.availability_note) + '</div>'
+        : '';
       const actionsHtml = canManage
         ? '<td><div class="row-actions">'
           + '<button type="button" class="btn-edit-sm" data-edit="'
-          + player.id + '">Edit</button>'
+          + player.id + '">' + editText + '</button>'
           + '<button type="button" class="btn-danger-sm" data-delete="'
-          + player.id + '">Delete</button>'
+          + player.id + '">' + delText + '</button>'
           + '</div></td>'
         : '';
 
@@ -96,8 +144,11 @@
         + captainHtml + '</td>'
         + '<td>' + escapeHtml(player.position || '-') + '</td>'
         + '<td><span class="role-badge ' + roleClass + '">'
-        + escapeHtml(player.lineup_role || 'reserve') + '</span></td>'
-        + '<td>' + escapeHtml(player.availability || 'available') + '</td>'
+        + escapeHtml(roleText) + '</span></td>'
+        + '<td>' + escapeHtml(player.appearances ?? 0) + ' / '
+        + escapeHtml(player.goals ?? 0) + '</td>'
+        + '<td>' + escapeHtml(availText)
+        + noteHtml + '</td>'
         + actionsHtml
         + '</tr>';
     }).join('');
@@ -133,11 +184,25 @@
       positionInput.value = player.position || 'MF';
       lineupRoleInput.value = player.lineup_role || 'starter';
       availabilityInput.value = player.availability || 'available';
-      isCaptainInput.checked = Boolean(player.is_captain);
+      if (appsInput) {
+        appsInput.value = player.appearances ?? 0;
+      }
+      if (goalsInput) {
+        goalsInput.value = player.goals ?? 0;
+      }
+      if (availabilityNoteInput) {
+        availabilityNoteInput.value = player.availability_note || '';
+      }
+      if (isCaptainInput) {
+        isCaptainInput.checked = Boolean(player.is_captain);
+      }
     } else {
       modalTitle.textContent = 'Add Squad Player';
       playerForm.reset();
       playerIdInput.value = '';
+      if (appsInput) appsInput.value = 0;
+      if (goalsInput) goalsInput.value = 0;
+      if (availabilityNoteInput) availabilityNoteInput.value = '';
     }
     modal.hidden = false;
   }
@@ -160,6 +225,9 @@
   });
 
   positionFilter.addEventListener('change', renderPlayers);
+  availabilityFilter?.addEventListener('change', renderPlayers);
+  searchInput?.addEventListener('input', renderPlayers);
+  window.addEventListener('fp:languagechange', renderPlayers);
 
   if (canManage) {
     document.getElementById('openAddPlayerBtn')
@@ -216,7 +284,12 @@
         position: positionInput.value,
         lineup_role: lineupRoleInput.value,
         availability: availabilityInput.value,
-        is_captain: isCaptainInput.checked,
+        appearances: appsInput ? Number(appsInput.value || 0) : 0,
+        goals: goalsInput ? Number(goalsInput.value || 0) : 0,
+        availability_note: availabilityNoteInput
+          ? availabilityNoteInput.value.trim()
+          : '',
+        is_captain: isCaptainInput ? isCaptainInput.checked : false,
       };
 
       const url = id

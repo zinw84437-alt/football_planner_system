@@ -23,7 +23,13 @@ class UpdateSquadPlayerRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        $isInternalCoach = $user
+            && $user->role === 'coach'
+            && !empty($user->coach_competition_team_id)
+            && empty($user->coach_team_id);
+
+        return !$isInternalCoach;
     }
 
     /**
@@ -40,6 +46,8 @@ class UpdateSquadPlayerRequest extends FormRequest
             'lineup_role' => 'sometimes|required|string|in:starter,bench,reserve',
             'availability' => 'nullable|string|in:available,injured,unavailable',
             'availability_note' => 'nullable|string|max:255',
+            'appearances' => 'nullable|integer|min:0|max:999',
+            'goals' => 'nullable|integer|min:0|max:999',
             'is_captain' => 'nullable|boolean',
         ];
     }

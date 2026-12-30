@@ -12,6 +12,8 @@ namespace App\Daos;
 
 use App\Contracts\Daos\SquadDaoInterface;
 use App\Models\Player;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * SystemName : Football Planner System
@@ -42,6 +44,65 @@ class SquadDao implements SquadDaoInterface
                 return $player->toArray();
             })
             ->all();
+    }
+
+    /**
+     * Get competition teammates for a school-competition-only player.
+     */
+    public function listCompetitionTeammates(int $playerId): array
+    {
+        if (!Schema::hasTable('competition_team_players')) {
+            return [];
+        }
+
+        $compTeamIds = DB::table('competition_team_players')
+            ->where('player_id', $playerId)
+            ->pluck('competition_team_id')
+            ->all();
+
+        if ($compTeamIds === []) {
+            return [];
+        }
+
+        return DB::table('competition_team_players as ctp')
+            ->join('players as p', 'p.id', '=', 'ctp.player_id')
+            ->join(
+                'competition_teams as ct',
+                'ct.id',
+                '=',
+                'ctp.competition_team_id'
+            )
+            ->whereIn('ctp.competition_team_id', $compTeamIds)
+            ->select([
+                'p.id',
+                'p.full_name',
+                DB::raw('COALESCE(ctp.shirt_number, p.shirt_number) as shirt_number'),
+                DB::raw(
+                    "CASE WHEN COALESCE(ctp.position, '') <> '' THEN ctp.position ELSE p.position END as position"
+                ),
+                'ctp.lineup_role',
+                'p.availability',
+                'p.availability_note',
+                'p.appearances',
+                'p.goals',
+                DB::raw('0 as is_captain'),
+                'ct.team_name',
+            ])
+            ->orderBy('ct.id')
+            ->orderBy('p.full_name')
+            ->get()
+            ->map(function ($row) {
+                return (array) $row;
+            })
+            ->all();
+    }
+
+    /**
+     * Check if a player is linked to a user account.
+     */
+    public function isPlayerLinkedToUser(int $id): bool
+    {
+        return DB::table('users')->where('player_id', $id)->exists();
     }
 
     /**

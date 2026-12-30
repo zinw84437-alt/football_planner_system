@@ -44,8 +44,25 @@ class SquadService implements SquadServiceInterface
      */
     public function getSquadOverview(?User $user): array
     {
-        $teamId = $this->resolveTeamId($user);
-        $players = $this->squadDao->listPlayersByTeam($teamId);
+        if ($user && $user->role === 'player') {
+            $playerId = (int) ($user->player_id ?? 0);
+            if ($playerId <= 0) {
+                $teamId = 0;
+                $players = [];
+            } else {
+                $selfPlayer = $this->squadDao->findPlayer($playerId);
+                if ($selfPlayer && !empty($selfPlayer['team_id'])) {
+                    $teamId = (int) $selfPlayer['team_id'];
+                    $players = $this->squadDao->listPlayersByTeam($teamId);
+                } else {
+                    $teamId = 0;
+                    $players = $this->squadDao->listCompetitionTeammates($playerId);
+                }
+            }
+        } else {
+            $teamId = $this->resolveTeamId($user);
+            $players = $this->squadDao->listPlayersByTeam($teamId);
+        }
 
         $starters = array_values(array_filter($players, function ($p) {
             return ($p['lineup_role'] ?? '') === 'starter';
@@ -86,7 +103,9 @@ class SquadService implements SquadServiceInterface
             );
         }
 
-        $isCaptain = (bool) ($payload['is_captain'] ?? false);
+        $isCaptain = ($user && $user->role === 'coach')
+            ? (bool) ($payload['is_captain'] ?? false)
+            : false;
 
         $id = DB::transaction(function () use ($teamId, $payload, $isCaptain) {
             if ($isCaptain) {
@@ -99,7 +118,7 @@ class SquadService implements SquadServiceInterface
                 'shirt_number' => (int) $payload['shirt_number'],
                 'position' => $payload['position'],
                 'availability' => $payload['availability'] ?? 'available',
-                'availability_note' => $payload['availability_note'] ?? '',
+                'availability_note' => trim((string) ($payload['availability_note'] ?? '')),
                 'lineup_role' => $payload['lineup_role'] ?? 'reserve',
                 'is_captain' => $isCaptain,
                 'appearances' => (int) ($payload['appearances'] ?? 0),
@@ -136,7 +155,7 @@ class SquadService implements SquadServiceInterface
             }
         }
 
-        $isCaptain = array_key_exists('is_captain', $payload)
+        $isCaptain = ($user && $user->role === 'coach' && array_key_exists('is_captain', $payload))
             ? (bool) $payload['is_captain']
             : (bool) ($existing['is_captain'] ?? false);
 
@@ -152,12 +171,19 @@ class SquadService implements SquadServiceInterface
                 'shirt_number' => $payload['shirt_number'] ?? null,
                 'position' => $payload['position'] ?? null,
                 'availability' => $payload['availability'] ?? null,
-                'availability_note' => $payload['availability_note'] ?? null,
+                'appearances' => $payload['appearances'] ?? null,
+                'goals' => $payload['goals'] ?? null,
                 'lineup_role' => $payload['lineup_role'] ?? null,
                 'is_captain' => $isCaptain,
             ], function ($value) {
                 return $value !== null;
             });
+
+            if (array_key_exists('availability_note', $payload)) {
+                $data['availability_note'] = trim(
+                    (string) ($payload['availability_note'] ?? '')
+                );
+            }
 
             $this->squadDao->updatePlayer($id, $data);
         });
@@ -176,6 +202,12 @@ class SquadService implements SquadServiceInterface
         if (!$existing || (int) $existing['team_id'] !== $teamId) {
             throw new InvalidArgumentException(
                 'Player does not belong to your team.'
+            );
+        }
+
+        if ($this->squadDao->isPlayerLinkedToUser($id)) {
+            throw new InvalidArgumentException(
+                'Cannot delete a player linked to a user account.'
             );
         }
 
