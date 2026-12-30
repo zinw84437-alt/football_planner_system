@@ -81,14 +81,9 @@
 
 .comp-teams-table th,
 .comp-teams-table td {
-  text-align: center;
   white-space: nowrap;
   overflow-wrap: normal;
   vertical-align: middle;
-}
-
-.comp-teams-table .comp-btn-row {
-  justify-content: center;
 }
 
 .comp-group-badge {
@@ -218,6 +213,15 @@
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: middle;
+}
+
+.data-table.comp-teams-table th,
+.data-table.comp-teams-table td {
+  text-align: center;
+}
+
+.data-table.comp-teams-table .comp-btn-row {
+  justify-content: center;
 }
 
 .btn-sm {
