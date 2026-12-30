@@ -62,6 +62,9 @@
     });
 
     applyTheme(getTheme());
+    window.dispatchEvent(
+      new CustomEvent("fp:languagechange", { detail: { lang: currentLang } })
+    );
   }
 
   function closeMenus() {
