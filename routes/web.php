@@ -13,6 +13,7 @@ use App\Http\Controllers\FixtureController;
 use App\Http\Controllers\PlayerDashboardController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SquadController;
+use App\Http\Controllers\TrainingNoticeController;
 use Illuminate\Support\Facades\Route;
 
 // Public / Fan (Guest) Home Page
@@ -64,6 +65,65 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
         ->name('api.squad.update');
     Route::delete('/api/squad/players/{id}', [SquadController::class, 'destroy'])
         ->name('api.squad.destroy');
+});
+
+// FP-007: Training Plans & Coach-to-Player Team Notices
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/training', [TrainingNoticeController::class, 'trainingIndex'])
+        ->name('training.index');
+    Route::get(
+        '/api/training',
+        [TrainingNoticeController::class, 'trainingList']
+    )->name('api.training.index');
+    Route::post(
+        '/api/training/mark-all-read',
+        [TrainingNoticeController::class, 'markAllTrainingRead']
+    )->name('api.training.readAll');
+    Route::post(
+        '/api/training/{id}/read',
+        [TrainingNoticeController::class, 'markTrainingRead']
+    )->name('api.training.read');
+
+    Route::get('/api/notices', [TrainingNoticeController::class, 'listNotices'])
+        ->name('api.notices.index');
+    Route::post(
+        '/api/notices/{id}/acknowledge',
+        [TrainingNoticeController::class, 'acknowledgeNotice']
+    )->name('api.notices.acknowledge');
+    Route::post(
+        '/api/notices/{id}/reply',
+        [TrainingNoticeController::class, 'replyNotice']
+    )->name('api.notices.reply');
+});
+
+Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
+    Route::get('/notices', [TrainingNoticeController::class, 'noticesIndex'])
+        ->name('notices.index');
+    Route::post(
+        '/api/training',
+        [TrainingNoticeController::class, 'storeTraining']
+    )->name('api.training.store');
+    Route::put(
+        '/api/training/{id}',
+        [TrainingNoticeController::class, 'updateTraining']
+    )->name('api.training.update');
+    Route::delete(
+        '/api/training/{id}',
+        [TrainingNoticeController::class, 'destroyTraining']
+    )->name('api.training.destroy');
+
+    Route::post(
+        '/api/notices',
+        [TrainingNoticeController::class, 'storeNotice']
+    )->name('api.notices.store');
+    Route::put(
+        '/api/notices/{id}',
+        [TrainingNoticeController::class, 'updateNotice']
+    )->name('api.notices.update');
+    Route::delete(
+        '/api/notices/{id}',
+        [TrainingNoticeController::class, 'destroyNotice']
+    )->name('api.notices.destroy');
 });
 
 // FP-006: Fixtures, Results, Match Events, Standings & Player Stats
