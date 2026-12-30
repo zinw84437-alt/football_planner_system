@@ -37,6 +37,8 @@ class StoreTeamNoticeRequest extends FormRequest
             'title' => 'required|string|max:180',
             'body' => 'required|string|max:5000',
             'target_audience' => 'nullable|string|in:all,player,team,coach,fan',
+            'scope' => 'nullable|string|in:varsity,internal',
+            'competition_team_id' => 'nullable|integer',
         ];
     }
 }

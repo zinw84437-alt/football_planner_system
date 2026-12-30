@@ -14,9 +14,12 @@ use App\Contracts\Services\TrainingNoticeServiceInterface;
 use App\Http\Requests\StoreNoticeReplyRequest;
 use App\Http\Requests\StoreTeamNoticeRequest;
 use App\Http\Requests\StoreTrainingSessionRequest;
+use App\Http\Requests\UpdateTeamNoticeRequest;
 use App\Http\Requests\UpdateTrainingSessionRequest;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -44,8 +47,12 @@ class TrainingNoticeController extends Controller
     /**
      * Render the training sessions management page.
      */
-    public function trainingIndex(Request $request): View
+    public function trainingIndex(Request $request): View|Response
     {
+        if ($this->isInternalCoach($request->user())) {
+            return response()->view('errors.403', [], 403);
+        }
+
         $overview = $this->service->getTrainingOverview($request->user());
 
         return view('training.index', [
@@ -59,6 +66,13 @@ class TrainingNoticeController extends Controller
      */
     public function trainingList(Request $request): JsonResponse
     {
+        if ($this->isInternalCoach($request->user())) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Training management is restricted to Varsity scope.',
+            ], 403);
+        }
+
         return response()->json([
             'status' => 'ok',
             'data' => $this->service->getTrainingOverview($request->user()),
@@ -71,6 +85,13 @@ class TrainingNoticeController extends Controller
     public function storeTraining(
         StoreTrainingSessionRequest $request
     ): JsonResponse {
+        if ($this->isInternalCoach($request->user())) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Training management is restricted to Varsity scope.',
+            ], 403);
+        }
+
         $session = $this->service->createTrainingSession(
             $request->validated(),
             $request->user()
@@ -89,6 +110,13 @@ class TrainingNoticeController extends Controller
         UpdateTrainingSessionRequest $request,
         int $id
     ): JsonResponse {
+        if ($this->isInternalCoach($request->user())) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Training management is restricted to Varsity scope.',
+            ], 403);
+        }
+
         try {
             $session = $this->service->updateTrainingSession(
                 $id,
@@ -113,6 +141,13 @@ class TrainingNoticeController extends Controller
      */
     public function destroyTraining(Request $request, int $id): JsonResponse
     {
+        if ($this->isInternalCoach($request->user())) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Training management is restricted to Varsity scope.',
+            ], 403);
+        }
+
         try {
             $deleted = $this->service->deleteTrainingSession(
                 $id,
@@ -138,6 +173,30 @@ class TrainingNoticeController extends Controller
         $this->service->markTrainingRead($id, $request->user());
 
         return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Mark all training notifications as read for the signed-in user.
+     */
+    public function markAllTrainingRead(Request $request): JsonResponse
+    {
+        $this->service->markAllTrainingRead($request->user());
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Render the dedicated team notices workspace for Admin & Coaches.
+     */
+    public function noticesIndex(Request $request): View
+    {
+        $user = $request->user();
+
+        return view('notices.index', [
+            'notices' => $this->service->getStaffNotices($user),
+            'currentRole' => $user?->role ?? 'guest',
+            'currentUserId' => (int) ($user?->id ?? 0),
+        ]);
     }
 
     /**
@@ -168,6 +227,32 @@ class TrainingNoticeController extends Controller
     }
 
     /**
+     * Update a team notice.
+     */
+    public function updateNotice(
+        UpdateTeamNoticeRequest $request,
+        int $id
+    ): JsonResponse {
+        try {
+            $notice = $this->service->updateStaffNotice(
+                $id,
+                $request->validated(),
+                $request->user()
+            );
+
+            return response()->json([
+                'status' => 'ok',
+                'data' => $notice,
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $exception->getMessage(),
+            ], 403);
+        }
+    }
+
+    /**
      * Delete a team notice.
      */
     public function destroyNotice(Request $request, int $id): JsonResponse
@@ -182,7 +267,7 @@ class TrainingNoticeController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => $exception->getMessage(),
-            ], 422);
+            ], 403);
         }
     }
 
@@ -229,5 +314,15 @@ class TrainingNoticeController extends Controller
                 'message' => $exception->getMessage(),
             ], 404);
         }
+    }
+
+    /**
+     * Determine whether the signed-in user is a competition-only coach.
+     */
+    private function isInternalCoach(?User $user): bool
+    {
+        return $user !== null
+            && $user->role === 'coach'
+            && !empty($user->coach_competition_team_id);
     }
 }

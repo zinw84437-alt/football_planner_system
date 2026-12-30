@@ -31,9 +31,14 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
      */
     public function listTrainingSessions(?int $teamId, int $userId): array
     {
+        $hasTeams = Schema::hasTable('teams');
         $query = TrainingSession::query()->orderByDesc('starts_at');
+        if ($hasTeams) {
+            $query->leftJoin('teams as t', 't.id', '=', 'training_sessions.team_id')
+                ->select(['training_sessions.*', 't.team_name']);
+        }
         if ($teamId !== null) {
-            $query->where('team_id', $teamId);
+            $query->where('training_sessions.team_id', $teamId);
         }
 
         $sessions = $query->get();
@@ -47,6 +52,7 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
 
         return $sessions->map(function (TrainingSession $session) use ($notifMap) {
             $row = $session->toArray();
+            $row['team_name'] = $row['team_name'] ?? 'Phoenix F.C';
             $notif = $notifMap[$session->id] ?? null;
             $row['is_read'] = $notif ? (bool) $notif->is_read : true;
 
@@ -104,8 +110,11 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
     /**
      * Create unread training notifications for players in a team.
      */
-    public function notifyTeamPlayersForTraining(int $sessionId, int $teamId): void
-    {
+    public function notifyTeamPlayersForTraining(
+        int $sessionId,
+        int $teamId,
+        bool $resetExisting = false
+    ): void {
         if (!Schema::hasTable('training_notifications')) {
             return;
         }
@@ -120,8 +129,19 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
             })
             ->pluck('u.id');
 
-        $rows = [];
         $now = now();
+        if ($resetExisting) {
+            foreach ($userIds as $uid) {
+                DB::table('training_notifications')->updateOrInsert(
+                    ['session_id' => $sessionId, 'user_id' => (int) $uid],
+                    ['is_read' => false, 'read_at' => null, 'created_at' => $now]
+                );
+            }
+
+            return;
+        }
+
+        $rows = [];
         foreach ($userIds as $uid) {
             $rows[] = [
                 'session_id' => $sessionId,
@@ -153,39 +173,89 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
     }
 
     /**
-     * List team notices with acknowledgements and replies.
-     *
-     * @return list<array<string, mixed>>
+     * Mark all training notifications as read for a user.
      */
-    public function listTeamNotices(?int $teamId, int $userId, string $role): array
-    {
+    public function markAllTrainingNotificationsRead(
+        ?int $teamId,
+        int $userId
+    ): void {
+        if (!Schema::hasTable('training_notifications')) {
+            return;
+        }
+
+        $sessionIds = TrainingSession::query()
+            ->when($teamId !== null, function ($q) use ($teamId) {
+                $q->where('team_id', $teamId);
+            })
+            ->pluck('id');
+
+        $now = now();
+        foreach ($sessionIds as $sid) {
+            DB::table('training_notifications')->updateOrInsert(
+                ['session_id' => (int) $sid, 'user_id' => $userId],
+                ['is_read' => true, 'read_at' => $now]
+            );
+        }
+    }
+
+    /**
+     * List team notices with acknowledgements and replies.
+     */
+    public function listTeamNotices(
+        ?int $teamId,
+        int $userId,
+        string $role,
+        ?int $competitionTeamId = null
+    ): array {
         $userCol = Schema::hasColumn('users', 'full_name')
             ? 'full_name'
             : 'name';
+        $hasCompCol = Schema::hasColumn(
+            'news_announcements',
+            'competition_team_id'
+        );
+
+        $selectCols = [
+            'n.id',
+            'n.title',
+            'n.body',
+            'n.is_published',
+            'n.target_audience',
+            'n.team_id',
+            'n.created_by',
+            'n.created_at',
+            "u.{$userCol} as author_name",
+            'u.role as author_role',
+        ];
+        if ($hasCompCol) {
+            $selectCols[] = 'n.competition_team_id';
+        }
 
         $query = DB::table('news_announcements as n')
             ->leftJoin('users as u', 'u.id', '=', 'n.created_by')
-            ->select([
-                'n.id',
-                'n.title',
-                'n.body',
-                'n.is_published',
-                'n.target_audience',
-                'n.team_id',
-                'n.created_by',
-                'n.created_at',
-                "u.{$userCol} as author_name",
-                'u.role as author_role',
-            ])
+            ->select($selectCols)
             ->where('n.is_published', true)
             ->orderByDesc('n.created_at');
 
         if ($role === 'player') {
             $query->whereIn('n.target_audience', ['all', 'player', 'team']);
         }
-        if ($teamId !== null) {
-            $query->where(function ($q) use ($teamId) {
-                $q->whereNull('n.team_id')->orWhere('n.team_id', $teamId);
+        if ($competitionTeamId !== null && $hasCompCol) {
+            $query->where(function ($q) use ($competitionTeamId) {
+                $q->where('n.competition_team_id', $competitionTeamId)
+                    ->orWhere(function ($g) {
+                        $g->whereNull('n.team_id')
+                            ->whereNull('n.competition_team_id');
+                    });
+            });
+        } elseif ($teamId !== null) {
+            $query->where(function ($q) use ($teamId, $hasCompCol) {
+                $q->where('n.team_id', $teamId)->orWhere(function ($g) use ($hasCompCol) {
+                    $g->whereNull('n.team_id');
+                    if ($hasCompCol) {
+                        $g->whereNull('n.competition_team_id');
+                    }
+                });
             });
         }
 
@@ -195,9 +265,18 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
         $acks = collect();
         $userAckSet = [];
         if ($noticeIds !== [] && Schema::hasTable('notice_acknowledgements')) {
-            $ackRows = DB::table('notice_acknowledgements')
-                ->where('notice_type', 'announcement')
-                ->whereIn('notice_id', $noticeIds)
+            $ackRows = DB::table('notice_acknowledgements as na')
+                ->leftJoin('users as au', 'au.id', '=', 'na.user_id')
+                ->select([
+                    'na.notice_id',
+                    'na.user_id',
+                    'na.acknowledged_at',
+                    "au.{$userCol} as user_name",
+                    'au.role as user_role',
+                ])
+                ->where('na.notice_type', 'announcement')
+                ->whereIn('na.notice_id', $noticeIds)
+                ->orderBy('na.acknowledged_at')
                 ->get();
             $acks = $ackRows->groupBy('notice_id');
             foreach ($ackRows as $ack) {
@@ -229,6 +308,15 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
 
         return $notices->map(function ($notice) use ($acks, $userAckSet, $replies) {
             $ackList = $acks[$notice->id] ?? collect();
+            $ackUsers = $ackList->map(function ($a) {
+                return [
+                    'user_id' => (int) $a->user_id,
+                    'user_name' => $a->user_name ?? 'Member',
+                    'role' => $a->user_role ?? 'player',
+                    'acknowledged_at' => (string) ($a->acknowledged_at ?? ''),
+                ];
+            })->values()->all();
+
             $replyList = ($replies[$notice->id] ?? collect())->map(function ($r) {
                 return (array) $r;
             })->values()->all();
@@ -239,12 +327,16 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
                 'body' => $notice->body,
                 'target_audience' => $notice->target_audience,
                 'team_id' => $notice->team_id ? (int) $notice->team_id : null,
+                'competition_team_id' => !empty($notice->competition_team_id)
+                    ? (int) $notice->competition_team_id
+                    : null,
                 'created_by' => $notice->created_by ? (int) $notice->created_by : null,
                 'author_name' => $notice->author_name ?? 'Staff',
                 'author_role' => $notice->author_role ?? 'coach',
                 'created_at' => (string) $notice->created_at,
                 'ack_count' => $ackList->count(),
                 'user_acknowledged' => isset($userAckSet[(int) $notice->id]),
+                'acknowledged_users' => $ackUsers,
                 'replies' => $replyList,
             ];
         })->all();
@@ -272,6 +364,19 @@ class TrainingNoticeDao implements TrainingNoticeDaoInterface
         $notice = TeamNotice::query()->create($data);
 
         return (int) $notice->id;
+    }
+
+    /**
+     * Update a team notice by ID.
+     */
+    public function updateTeamNotice(int $id, array $data): bool
+    {
+        $notice = TeamNotice::query()->find($id);
+        if (!$notice) {
+            return false;
+        }
+
+        return (bool) $notice->update($data);
     }
 
     /**

@@ -73,6 +73,10 @@ Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function (
         [TrainingNoticeController::class, 'trainingList']
     )->name('api.training.index');
     Route::post(
+        '/api/training/mark-all-read',
+        [TrainingNoticeController::class, 'markAllTrainingRead']
+    )->name('api.training.readAll');
+    Route::post(
         '/api/training/{id}/read',
         [TrainingNoticeController::class, 'markTrainingRead']
     )->name('api.training.read');
@@ -90,6 +94,8 @@ Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function (
 });
 
 Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
+    Route::get('/notices', [TrainingNoticeController::class, 'noticesIndex'])
+        ->name('notices.index');
     Route::post(
         '/api/training',
         [TrainingNoticeController::class, 'storeTraining']
@@ -107,6 +113,10 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
         '/api/notices',
         [TrainingNoticeController::class, 'storeNotice']
     )->name('api.notices.store');
+    Route::put(
+        '/api/notices/{id}',
+        [TrainingNoticeController::class, 'updateNotice']
+    )->name('api.notices.update');
     Route::delete(
         '/api/notices/{id}',
         [TrainingNoticeController::class, 'destroyNotice']

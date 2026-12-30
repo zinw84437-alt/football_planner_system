@@ -89,7 +89,8 @@ return new class () extends Migration {
      */
     private function usesUnsignedIntUsersKey(): bool
     {
-        if (!in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+        $driver = Schema::getConnection()->getDriverName();
+        if (!in_array($driver, ['mysql', 'mariadb'], true)) {
             return false;
         }
 

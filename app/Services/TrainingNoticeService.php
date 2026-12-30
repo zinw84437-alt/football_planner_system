@@ -14,6 +14,7 @@ use App\Contracts\Daos\TrainingNoticeDaoInterface;
 use App\Contracts\Services\TrainingNoticeServiceInterface;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 /**
@@ -148,7 +149,14 @@ class TrainingNoticeService implements TrainingNoticeServiceInterface
             return $value !== null;
         });
 
-        $this->dao->updateTrainingSession($id, $data);
+        DB::transaction(function () use ($id, $data, $existing) {
+            $this->dao->updateTrainingSession($id, $data);
+            $this->dao->notifyTeamPlayersForTraining(
+                $id,
+                (int) $existing['team_id'],
+                true
+            );
+        });
 
         return $this->dao->findTrainingSession($id) ?? [];
     }
@@ -188,6 +196,19 @@ class TrainingNoticeService implements TrainingNoticeServiceInterface
     }
 
     /**
+     * Mark all visible training notifications as read for a user.
+     */
+    public function markAllTrainingRead(?User $user): void
+    {
+        if (!$user) {
+            return;
+        }
+
+        $teamId = $this->resolveReadTeamId($user);
+        $this->dao->markAllTrainingNotificationsRead($teamId, (int) $user->id);
+    }
+
+    /**
      * List team notices for #staffNoticesPanel.
      *
      * @return list<array<string, mixed>>
@@ -198,12 +219,13 @@ class TrainingNoticeService implements TrainingNoticeServiceInterface
             return [];
         }
 
-        $teamId = $this->resolveReadTeamId($user);
+        $scope = $this->resolveNoticeReadScope($user);
 
         return $this->dao->listTeamNotices(
-            $teamId,
+            $scope['team_id'],
             (int) $user->id,
-            (string) $user->role
+            (string) $user->role,
+            $scope['competition_team_id']
         );
     }
 
@@ -215,15 +237,64 @@ class TrainingNoticeService implements TrainingNoticeServiceInterface
      */
     public function createStaffNotice(array $payload, ?User $user): array
     {
-        $teamId = $this->resolveWriteTeamId($user);
+        $teamId = null;
+        $competitionTeamId = null;
+
+        if ($user && $user->role === 'coach') {
+            if (!empty($user->coach_competition_team_id)) {
+                $competitionTeamId = (int) $user->coach_competition_team_id;
+            } else {
+                $teamId = $this->resolveWriteTeamId($user);
+            }
+        } elseif (($payload['scope'] ?? 'varsity') === 'internal') {
+            $competitionTeamId = !empty($payload['competition_team_id'])
+                ? (int) $payload['competition_team_id']
+                : null;
+        } else {
+            $teamId = 1;
+        }
 
         $id = $this->dao->createTeamNotice([
             'title' => trim((string) $payload['title']),
             'body' => trim((string) $payload['body']),
             'is_published' => true,
-            'target_audience' => $payload['target_audience'] ?? 'player',
+            'target_audience' => $payload['target_audience'] ?? 'team',
             'team_id' => $teamId,
+            'competition_team_id' => $competitionTeamId,
             'created_by' => $user?->id,
+        ]);
+
+        return $this->dao->findTeamNotice($id) ?? [];
+    }
+
+    /**
+     * Update a team notice owned by the creator (or any notice for Admin).
+     */
+    public function updateStaffNotice(
+        int $id,
+        array $payload,
+        ?User $user
+    ): array {
+        $existing = $this->dao->findTeamNotice($id);
+        if (!$existing) {
+            throw new InvalidArgumentException('Notice not found.');
+        }
+
+        if (
+            $user
+            && $user->role === 'coach'
+            && (int) ($existing['created_by'] ?? 0) !== (int) $user->id
+        ) {
+            throw new InvalidArgumentException(
+                'You can only edit notices that you created.'
+            );
+        }
+
+        $this->dao->updateTeamNotice($id, [
+            'title' => trim((string) $payload['title']),
+            'body' => trim((string) $payload['body']),
+            'target_audience' => $payload['target_audience']
+                ?? ($existing['target_audience'] ?? 'team'),
         ]);
 
         return $this->dao->findTeamNotice($id) ?? [];
@@ -239,13 +310,14 @@ class TrainingNoticeService implements TrainingNoticeServiceInterface
             return false;
         }
 
-        if ($user && $user->role === 'coach') {
-            $coachTeam = $this->resolveWriteTeamId($user);
-            if ($existing['team_id'] !== null && (int) $existing['team_id'] !== $coachTeam) {
-                throw new InvalidArgumentException(
-                    'Notice does not belong to your team.'
-                );
-            }
+        if (
+            $user
+            && $user->role === 'coach'
+            && (int) ($existing['created_by'] ?? 0) !== (int) $user->id
+        ) {
+            throw new InvalidArgumentException(
+                'You can only delete notices that you created.'
+            );
         }
 
         return $this->dao->deleteTeamNotice($id);
@@ -311,6 +383,47 @@ class TrainingNoticeService implements TrainingNoticeServiceInterface
         }
 
         return $user->coach_team_id ? (int) $user->coach_team_id : 1;
+    }
+
+    private function resolveNoticeReadScope(User $user): array
+    {
+        if ($user->role === 'admin') {
+            return ['team_id' => null, 'competition_team_id' => null];
+        }
+        if ($user->role === 'coach') {
+            if (!empty($user->coach_competition_team_id)) {
+                return [
+                    'team_id' => null,
+                    'competition_team_id' => (int) $user->coach_competition_team_id,
+                ];
+            }
+
+            return [
+                'team_id' => (int) ($user->coach_team_id ?: 1),
+                'competition_team_id' => null,
+            ];
+        }
+        if ($user->player_id) {
+            $teamId = DB::table('players')
+                ->where('id', $user->player_id)
+                ->value('team_id');
+            if ($teamId) {
+                return ['team_id' => (int) $teamId, 'competition_team_id' => null];
+            }
+            if (Schema::hasTable('competition_team_players')) {
+                $compTeamId = DB::table('competition_team_players')
+                    ->where('player_id', $user->player_id)
+                    ->value('competition_team_id');
+                if ($compTeamId) {
+                    return [
+                        'team_id' => null,
+                        'competition_team_id' => (int) $compTeamId,
+                    ];
+                }
+            }
+        }
+
+        return ['team_id' => 1, 'competition_team_id' => null];
     }
 
     /**

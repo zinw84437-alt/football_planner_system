@@ -6,16 +6,25 @@
 @section('page-title-en', 'Training Plans')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/pages/training.css') }}?v={{ filemtime(public_path('css/pages/training.css')) }}" />
+    <link
+        rel="stylesheet"
+        href="{{ asset('css/pages/training.css') }}?v={{ file_exists(public_path('css/pages/training.css')) ? filemtime(public_path('css/pages/training.css')) : '1' }}"
+    />
 @endpush
 
 @push('scripts')
-    <script defer src="{{ asset('js/pages/training.js') }}?v={{ filemtime(public_path('js/pages/training.js')) }}"></script>
+    <script
+        defer
+        src="{{ asset('js/pages/training.js') }}?v={{ file_exists(public_path('js/pages/training.js')) ? filemtime(public_path('js/pages/training.js')) : '1' }}"
+    ></script>
 @endpush
 
 @section('content')
 @php
-    $canManage = in_array($currentRole ?? 'guest', ['admin', 'coach'], true);
+    $user = auth()->user();
+    $role = $currentRole ?? ($user?->role ?? 'guest');
+    $isVarsityCoach = $role === 'coach' && empty($user?->coach_competition_team_id);
+    $canManage = $role === 'admin' || $isVarsityCoach;
     $counts = $overview['counts'] ?? [
         'total' => 0,
         'scheduled' => 0,
@@ -29,23 +38,40 @@
     class="training-page"
     data-base-url="{{ url('/') }}"
     data-can-manage="{{ $canManage ? '1' : '0' }}"
+    data-user-role="{{ $role }}"
 >
     <header class="training-header">
         <div>
             <h1 data-my="လေ့ကျင့်ရေး အစီအစဉ်များ" data-en="Training Plans & Sessions">
                 လေ့ကျင့်ရေး အစီအစဉ်များ
             </h1>
-            <p class="training-subtitle" data-my="နည်းပြနှင့် Admin တို့မှ စီစဉ်သည့် လေ့ကျင့်ခန်း အချိန်ဇယား" data-en="Coach & Admin training schedules and player notifications">
+            <p
+                class="training-subtitle"
+                data-my="နည်းပြနှင့် Admin တို့မှ စီစဉ်သည့် လေ့ကျင့်ခန်း အချိန်ဇယား"
+                data-en="Coach & Admin training schedules and player notifications"
+            >
                 နည်းပြနှင့် Admin တို့မှ စီစဉ်သည့် လေ့ကျင့်ခန်း အချိန်ဇယား
             </p>
         </div>
-        @if ($canManage)
-            <button type="button" id="openTrainingModalBtn" class="btn-primary">
-                <span data-my="+ လေ့ကျင့်ခန်းအသစ် ထည့်မည်" data-en="+ New Training Session">
-                    + လေ့ကျင့်ခန်းအသစ် ထည့်မည်
+        <div class="training-header-actions">
+            <button
+                type="button"
+                id="markAllTrainingReadBtn"
+                class="btn-secondary"
+                @if (($counts['unread'] ?? 0) === 0) hidden @endif
+            >
+                <span data-my="အားလုံးဖတ်ပြီးမှတ်မည်" data-en="Mark All Read">
+                    အားလုံးဖတ်ပြီးမှတ်မည်
                 </span>
             </button>
-        @endif
+            @if ($canManage)
+                <button type="button" id="openTrainingModalBtn" class="btn-primary">
+                    <span data-my="+ လေ့ကျင့်ခန်းအသစ် ထည့်မည်" data-en="+ New Training Session">
+                        + လေ့ကျင့်ခန်းအသစ် ထည့်မည်
+                    </span>
+                </button>
+            @endif
+        </div>
     </header>
 
     <div class="training-stats">
@@ -70,6 +96,24 @@
     <div id="trainingAlert" class="tr-alert" hidden></div>
 
     <div id="trainingList" class="training-grid"></div>
+
+    <div id="trainingDetailModal" class="tr-modal" hidden>
+        <div class="tr-modal-card">
+            <header class="tr-modal-header">
+                <h2 id="trDetailTitle">Training Details</h2>
+                <button type="button" id="closeTrDetailBtn" class="btn-icon">×</button>
+            </header>
+            <div id="trDetailBody" class="tr-detail-body"></div>
+            <div class="tr-modal-actions">
+                <button type="button" id="trDetailMarkReadBtn" class="btn-primary" hidden>
+                    <span data-my="ဖတ်ပြီးမှတ်မည်" data-en="Mark Read">ဖတ်ပြီးမှတ်မည်</span>
+                </button>
+                <button type="button" id="okTrDetailBtn" class="btn-secondary">
+                    <span data-my="ပိတ်မည်" data-en="Close">ပိတ်မည်</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     @if ($canManage)
         <div id="trainingModal" class="tr-modal" hidden>
@@ -104,9 +148,9 @@
                         <label class="tr-field">
                             <span data-my="အခြေအနေ" data-en="Status">အခြေအနေ</span>
                             <select id="trStatusInput">
-                                <option value="scheduled">Scheduled</option>
-                                <option value="completed">Completed</option>
-                                <option value="cancelled">Cancelled</option>
+                                <option value="scheduled" data-my="စီစဉ်ထားပြီး" data-en="Scheduled">စီစဉ်ထားပြီး</option>
+                                <option value="completed" data-my="ပြီးစီးပြီး" data-en="Completed">ပြီးစီးပြီး</option>
+                                <option value="cancelled" data-my="ဖျက်သိမ်းပြီး" data-en="Cancelled">ဖျက်သိမ်းပြီး</option>
                             </select>
                         </label>
                     </div>
@@ -115,8 +159,12 @@
                         <textarea id="trNotesInput" rows="3"></textarea>
                     </label>
                     <div class="tr-modal-actions">
-                        <button type="button" id="cancelTrModalBtn" class="btn-secondary">Cancel</button>
-                        <button type="submit" class="btn-primary">Save Session</button>
+                        <button type="button" id="cancelTrModalBtn" class="btn-secondary">
+                            <span data-my="မလုပ်တော့ပါ" data-en="Cancel">မလုပ်တော့ပါ</span>
+                        </button>
+                        <button type="submit" class="btn-primary">
+                            <span data-my="သိမ်းဆည်းမည်" data-en="Save Session">သိမ်းဆည်းမည်</span>
+                        </button>
                     </div>
                 </form>
             </div>

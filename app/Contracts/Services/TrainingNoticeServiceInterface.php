@@ -56,6 +56,11 @@ interface TrainingNoticeServiceInterface
     public function markTrainingRead(int $id, ?User $user): void;
 
     /**
+     * Mark all visible training notifications as read for a user.
+     */
+    public function markAllTrainingRead(?User $user): void;
+
+    /**
      * List team notices for #staffNoticesPanel.
      *
      * @return list<array<string, mixed>>
@@ -69,6 +74,15 @@ interface TrainingNoticeServiceInterface
      * @return array<string, mixed>
      */
     public function createStaffNotice(array $payload, ?User $user): array;
+
+    /**
+     * Update a team notice owned by the creator (or any notice for Admin).
+     */
+    public function updateStaffNotice(
+        int $id,
+        array $payload,
+        ?User $user
+    ): array;
 
     /**
      * Delete a team notice.

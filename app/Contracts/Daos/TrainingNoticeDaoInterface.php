@@ -52,7 +52,11 @@ interface TrainingNoticeDaoInterface
     /**
      * Create unread training notifications for players in a team.
      */
-    public function notifyTeamPlayersForTraining(int $sessionId, int $teamId): void;
+    public function notifyTeamPlayersForTraining(
+        int $sessionId,
+        int $teamId,
+        bool $resetExisting = false
+    ): void;
 
     /**
      * Mark a training session notification as read for a user.
@@ -60,11 +64,22 @@ interface TrainingNoticeDaoInterface
     public function markTrainingNotificationRead(int $sessionId, int $userId): void;
 
     /**
-     * List team notices with acknowledgements and replies.
-     *
-     * @return list<array<string, mixed>>
+     * Mark all training notifications as read for a user.
      */
-    public function listTeamNotices(?int $teamId, int $userId, string $role): array;
+    public function markAllTrainingNotificationsRead(
+        ?int $teamId,
+        int $userId
+    ): void;
+
+    /**
+     * List team notices with acknowledgements and replies.
+     */
+    public function listTeamNotices(
+        ?int $teamId,
+        int $userId,
+        string $role,
+        ?int $competitionTeamId = null
+    ): array;
 
     /**
      * Find a team notice by ID.
@@ -79,6 +94,11 @@ interface TrainingNoticeDaoInterface
      * @param array<string, mixed> $data
      */
     public function createTeamNotice(array $data): int;
+
+    /**
+     * Update an existing team notice by ID.
+     */
+    public function updateTeamNotice(int $id, array $data): bool;
 
     /**
      * Delete a team notice by ID.

@@ -1,164 +1,255 @@
 .staff-notices-panel {
-    margin-top: 1.25rem;
-    padding: 1.2rem;
-    display: grid;
-    gap: 1rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 
-.notices-header h2 {
-    margin: 0 0 0.25rem;
-    font-size: 1.15rem;
+.notices-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 48px;
+}
+
+.notices-header h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.32rem;
 }
 
 .notices-subtitle {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.88rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
 }
 
 .notice-compose-form {
-    display: grid;
-    gap: 0.65rem;
-    padding: 0.9rem;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--bg-page);
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-page);
 }
 
 .notice-compose-row {
-    display: grid;
-    grid-template-columns: 1fr 180px;
-    gap: 0.6rem;
+  display: grid;
+  grid-template-columns: 1fr 200px;
+  gap: 0.6rem;
 }
 
 .notice-compose-form input,
 .notice-compose-form select,
 .notice-compose-form textarea,
 .notice-reply-form input {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.48rem 0.7rem;
-    background: var(--bg-card);
-    color: var(--text-main);
-    font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font: inherit;
 }
 
 .notice-compose-actions {
-    display: flex;
-    justify-content: flex-end;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .notice-alert {
-    padding: 0.65rem 0.9rem;
-    border-radius: 8px;
-    background: #fef2f2;
-    color: #991b1b;
-    border: 1px solid #fecaca;
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
 }
 
 .notices-feed {
-    display: grid;
-    gap: 0.85rem;
+  display: grid;
+  gap: 0.85rem;
 }
 
 .notice-item {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 0.9rem 1rem;
-    background: var(--bg-page);
-    display: grid;
-    gap: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.95rem 1.05rem;
+  background: var(--bg-page);
+  display: grid;
+  gap: 0.55rem;
 }
 
 .notice-item-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
 .notice-item-head h3 {
-    margin: 0;
-    font-size: 1rem;
+  margin: 0;
+  font-size: 1rem;
 }
 
 .notice-meta {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--text-muted);
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .notice-body {
-    margin: 0;
-    font-size: 0.92rem;
-    white-space: pre-line;
+  margin: 0;
+  font-size: 0.92rem;
+  white-space: pre-line;
+  color: var(--text-main);
 }
 
 .notice-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .notice-ack-badge {
-    display: inline-block;
-    padding: 0.18rem 0.55rem;
-    border-radius: 999px;
-    background: var(--primary-soft);
-    color: var(--primary);
-    font-size: 0.78rem;
-    font-weight: 600;
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .notice-replies {
-    display: grid;
-    gap: 0.35rem;
-    padding-top: 0.45rem;
-    border-top: 1px solid var(--border);
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
 }
 
 .notice-reply-line {
-    font-size: 0.84rem;
-    color: var(--text-main);
+  font-size: 0.84rem;
+  color: var(--text-main);
 }
 
 .notice-reply-form {
-    display: flex;
-    gap: 0.45rem;
-    margin-top: 0.25rem;
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
 }
 
 .notice-reply-form input {
-    flex: 1;
+  flex: 1;
 }
 
 .btn-primary {
-    background: var(--primary);
-    color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    padding: 0.48rem 0.9rem;
-    cursor: pointer;
-    font-weight: 600;
+  background: var(--primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.48rem 0.95rem;
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .btn-sm,
 .btn-danger-sm {
-    border-radius: 7px;
-    padding: 0.34rem 0.65rem;
-    cursor: pointer;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text-main);
-    font-size: 0.8rem;
+  border-radius: 7px;
+  padding: 0.34rem 0.68rem;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .btn-danger-sm {
-    border-color: #fecaca;
-    color: #b91c1c;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.nt-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 60;
+}
+
+.nt-modal[hidden] {
+  display: none;
+}
+
+.nt-modal-card {
+  width: min(560px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.2rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.nt-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nt-modal-header h2 {
+  margin: 0;
+  font-size: 1.06rem;
+}
+
+.btn-icon {
+  border: none;
+  background: transparent;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: var(--text-main);
+}
+
+.nt-engagement-body {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.nt-eng-section {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.nt-eng-section h4 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.nt-eng-row {
+  font-size: 0.84rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .notice-compose-row {
+    grid-template-columns: 1fr;
+  }
 }

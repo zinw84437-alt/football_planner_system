@@ -20,7 +20,7 @@
             <span aria-hidden="true">♙</span>
             <span class="sidebar-link-label" data-my="ကစားသမားများ" data-en="Players">ကစားသမားများ</span>
         </a>
-        <a href="{{ route('training.index') }}" class="sidebar-link {{ request()->routeIs('training.index') ? 'is-active' : '' }}">
+        <a href="#training" class="sidebar-link">
             <span aria-hidden="true">◉</span>
             <span class="sidebar-link-label" data-my="လေ့ကျင့်ရေး" data-en="Training">လေ့ကျင့်ရေး</span>
         </a>
@@ -28,7 +28,7 @@
             <span aria-hidden="true">♛</span>
             <span class="sidebar-link-label" data-my="အမှတ်ပေးဇယား" data-en="League Table">အမှတ်ပေးဇယား</span>
         </a>
-        <a href="{{ url('/#staffNoticesPanel') }}" class="sidebar-link">
+        <a href="#notices" class="sidebar-link">
             <span aria-hidden="true">✉</span>
             <span class="sidebar-link-label" data-my="အသင်းကြေညာချက်များ" data-en="Team Notices">အသင်းကြေညာချက်များ</span>
         </a>
