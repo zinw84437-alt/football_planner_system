@@ -10,6 +10,8 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FixtureController;
+use App\Http\Controllers\PlayerDashboardController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SquadController;
 use Illuminate\Support\Facades\Route;
 
@@ -101,4 +103,43 @@ Route::middleware(['planner.auth', 'role:admin'])->group(function () {
         '/api/fixtures/events/{eventType}/{eventId}',
         [FixtureController::class, 'destroyEvent']
     )->name('api.fixtures.events.destroy');
+});
+
+// FP-009: Private Coach-to-Admin Reporting (Coach & Admin Only)
+Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
+    Route::get('/reports', [ReportController::class, 'index'])
+        ->name('reports.index');
+    Route::get('/api/reports', [ReportController::class, 'list'])
+        ->name('api.reports.index');
+    Route::post('/api/reports', [ReportController::class, 'store'])
+        ->name('api.reports.store');
+    Route::post(
+        '/api/reports/{id}/read',
+        [ReportController::class, 'markCoachRead']
+    )->name('api.reports.coachRead');
+    Route::delete('/api/reports/{id}', [ReportController::class, 'destroy'])
+        ->name('api.reports.destroy');
+});
+
+Route::middleware(['planner.auth', 'role:admin'])->group(function () {
+    Route::put('/api/reports/{id}/review', [ReportController::class, 'review'])
+        ->name('api.reports.review');
+    Route::post('/api/reports/{id}/seen', [ReportController::class, 'markAdminSeen'])
+        ->name('api.reports.adminSeen');
+});
+
+// FP-010: Player Dashboard & Editable Personal Profile
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/player', [PlayerDashboardController::class, 'index'])
+        ->name('player.dashboard');
+    Route::get('/api/player/dashboard', [PlayerDashboardController::class, 'data'])
+        ->name('api.player.dashboard');
+    Route::put(
+        '/api/player/profile',
+        [PlayerDashboardController::class, 'updateProfile']
+    )->name('api.player.profile.update');
+    Route::post(
+        '/api/player/notices/{id}/acknowledge',
+        [PlayerDashboardController::class, 'acknowledgeNotice']
+    )->name('api.player.notices.acknowledge');
 });
