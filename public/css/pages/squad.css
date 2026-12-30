@@ -51,14 +51,15 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  min-height: 44px;
 }
 
 .squad-toolbar-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .squad-avail-note {
@@ -70,17 +71,22 @@
 .filter-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 
 .filter-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  line-height: 1.3;
+  white-space: nowrap;
   border: 1px solid var(--border, #cbd5e1);
   background: var(--bg-card);
   color: inherit;
   border-radius: 999px;
-  padding: 0.42rem 0.9rem;
+  padding: 0.36rem 0.72rem;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
 }
 
 .filter-tab.is-active {
@@ -92,9 +98,11 @@
 .form-select,
 .form-field input,
 .form-field select {
+  min-height: 36px;
+  line-height: 1.3;
   border: 1px solid var(--border, #cbd5e1);
   border-radius: 8px;
-  padding: 0.5rem 0.7rem;
+  padding: 0.42rem 0.68rem;
   background: var(--bg-card);
   color: inherit;
 }
@@ -116,15 +124,59 @@
 
 .squad-table {
   width: 100%;
+  min-width: 740px;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .squad-table th,
 .squad-table td {
-  padding: 0.75rem 0.9rem;
-  text-align: left;
+  padding: 0.75rem 0.75rem;
+  text-align: center;
+  vertical-align: middle;
   border-bottom: 1px solid var(--border, #e2e8f0);
+}
+
+.squad-table th {
+  height: 44px;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+
+.squad-table th:nth-child(1),
+.squad-table td:nth-child(1) {
+  width: 76px;
+}
+
+.squad-table th:nth-child(2),
+.squad-table td:nth-child(2) {
+  text-align: left;
+}
+
+.squad-table th:nth-child(3),
+.squad-table td:nth-child(3) {
+  width: 76px;
+}
+
+.squad-table th:nth-child(4),
+.squad-table td:nth-child(4) {
+  width: 145px;
+}
+
+.squad-table th:nth-child(5),
+.squad-table td:nth-child(5) {
+  width: 112px;
+}
+
+.squad-table th:nth-child(6),
+.squad-table td:nth-child(6) {
+  width: 132px;
+}
+
+.squad-table th:nth-child(7),
+.squad-table td:nth-child(7) {
+  width: 152px;
 }
 
 .shirt-pill {
@@ -176,6 +228,7 @@
 
 .row-actions {
   display: flex;
+  justify-content: center;
   gap: 0.4rem;
 }
 

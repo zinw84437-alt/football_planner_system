@@ -57,6 +57,28 @@
       .replace(/"/g, '&quot;');
   }
 
+  function isBurmese() {
+    return (document.documentElement.lang || '').toLowerCase().startsWith('my');
+  }
+
+  function formatLineupLabel(role) {
+    if (!isBurmese()) {
+      return role || 'reserve';
+    }
+    if (role === 'starter') return 'ပွဲထွက်';
+    if (role === 'bench') return 'အရန်ခုံ';
+    return 'အရန်';
+  }
+
+  function formatAvailLabel(status) {
+    if (!isBurmese()) {
+      return status || 'available';
+    }
+    if (status === 'injured') return 'ဒဏ်ရာရ';
+    if (status === 'unavailable') return 'မကစားနိုင်';
+    return 'ကစားနိုင်';
+  }
+
   function updateCounts(counts) {
     document.getElementById('countTotal').textContent = counts.total ?? 0;
     document.getElementById('countStarter').textContent = counts.starter ?? 0;
@@ -83,16 +105,25 @@
 
     if (filtered.length === 0) {
       const cols = canManage ? 7 : 6;
+      const emptyMsg = isBurmese()
+        ? 'ကစားသမားစာရင်း မရှိသေးပါ။'
+        : 'No players in this lineup view.';
       tableBody.innerHTML =
-        '<tr><td colspan="' + cols + '">No players in this lineup view.</td></tr>';
+        '<tr><td colspan="' + cols + '">' + emptyMsg + '</td></tr>';
       return;
     }
+
+    const editText = isBurmese() ? 'ပြင်ရန်' : 'Edit';
+    const delText = isBurmese() ? 'ဖျက်ရန်' : 'Delete';
 
     tableBody.innerHTML = filtered.map(function (player) {
       const captainHtml = player.is_captain
         ? '<span class="captain-badge">C • Captain</span>'
         : '';
-      const roleClass = 'role-' + escapeHtml(player.lineup_role || 'reserve');
+      const roleVal = player.lineup_role || 'reserve';
+      const roleClass = 'role-' + escapeHtml(roleVal);
+      const roleText = formatLineupLabel(roleVal);
+      const availText = formatAvailLabel(player.availability || 'available');
       const noteHtml = player.availability_note
         ? '<div class="squad-avail-note">'
           + escapeHtml(player.availability_note) + '</div>'
@@ -100,9 +131,9 @@
       const actionsHtml = canManage
         ? '<td><div class="row-actions">'
           + '<button type="button" class="btn-edit-sm" data-edit="'
-          + player.id + '">Edit</button>'
+          + player.id + '">' + editText + '</button>'
           + '<button type="button" class="btn-danger-sm" data-delete="'
-          + player.id + '">Delete</button>'
+          + player.id + '">' + delText + '</button>'
           + '</div></td>'
         : '';
 
@@ -113,10 +144,10 @@
         + captainHtml + '</td>'
         + '<td>' + escapeHtml(player.position || '-') + '</td>'
         + '<td><span class="role-badge ' + roleClass + '">'
-        + escapeHtml(player.lineup_role || 'reserve') + '</span></td>'
+        + escapeHtml(roleText) + '</span></td>'
         + '<td>' + escapeHtml(player.appearances ?? 0) + ' / '
         + escapeHtml(player.goals ?? 0) + '</td>'
-        + '<td>' + escapeHtml(player.availability || 'available')
+        + '<td>' + escapeHtml(availText)
         + noteHtml + '</td>'
         + actionsHtml
         + '</tr>';
@@ -196,6 +227,7 @@
   positionFilter.addEventListener('change', renderPlayers);
   availabilityFilter?.addEventListener('change', renderPlayers);
   searchInput?.addEventListener('input', renderPlayers);
+  window.addEventListener('fp:languagechange', renderPlayers);
 
   if (canManage) {
     document.getElementById('openAddPlayerBtn')
