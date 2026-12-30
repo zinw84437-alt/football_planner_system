@@ -81,9 +81,14 @@
 
 .comp-teams-table th,
 .comp-teams-table td {
+  text-align: center;
   white-space: nowrap;
   overflow-wrap: normal;
   vertical-align: middle;
+}
+
+.comp-teams-table .comp-btn-row {
+  justify-content: center;
 }
 
 .comp-group-badge {

@@ -68,7 +68,7 @@
 
   function formatSquadBtnLabel(count) {
     if (isBurmese()) {
-      return "👥 " + count + " ဦး (ကြည့်ရန်)";
+      return "👥 " + count + " ဦး";
     }
     return "👥 " + count + (count === 1 ? " Player" : " Players");
   }
