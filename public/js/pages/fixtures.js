@@ -297,7 +297,7 @@
           const hasScore = m.home_score !== null && m.away_score !== null;
           const scoreText = hasScore
             ? escapeHtml(m.home_score) + ' - ' + escapeHtml(m.away_score)
-            : 'vs';
+            : '-';
 
           const resultBtnLabel = lang === 'en' ? 'Result' : 'ရလဒ်';
           const eventsBtnLabel = lang === 'en' ? 'Events' : 'ဖြစ်ရပ်';
