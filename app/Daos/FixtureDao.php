@@ -134,8 +134,10 @@ class FixtureDao implements FixtureDaoInterface
                 'id' => (int) $comp->id,
                 'name' => $comp->name,
                 'season' => $comp->season,
+                'format' => $comp->format ?? 'round_robin',
                 'venue' => $comp->venue,
                 'scope' => $comp->scope ?? 'internal',
+                'rules_json' => $comp->rules_json ?? null,
                 'teams' => $teams,
             ];
         }
@@ -150,23 +152,49 @@ class FixtureDao implements FixtureDaoInterface
      */
     public function listCompetitionMatches(?int $competitionId = null): array
     {
+        $hasPlaceholder = Schema::hasColumn(
+            'competition_matches',
+            'home_placeholder'
+        );
+        $hasStage = Schema::hasColumn('competition_matches', 'stage');
+        $hasDecided = Schema::hasColumn(
+            'competition_matches',
+            'decided_winner_id'
+        );
+        $hasScope = Schema::hasColumn('school_competitions', 'scope');
+
         $query = DB::table('competition_matches as m')
             ->join('school_competitions as c', 'c.id', '=', 'm.competition_id')
-            ->join('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
-            ->join('competition_teams as at', 'at.id', '=', 'm.away_team_id')
+            ->leftJoin('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
+            ->leftJoin('competition_teams as at', 'at.id', '=', 'm.away_team_id')
             ->select([
                 'm.id',
                 'm.competition_id',
                 'c.name as competition_name',
+                $hasScope
+                    ? 'c.scope as competition_scope'
+                    : DB::raw("'internal' as competition_scope"),
                 'm.group_name',
+                $hasStage ? 'm.stage' : DB::raw("'group' as stage"),
                 'm.home_team_id',
-                'ht.team_name as home_team',
+                $hasPlaceholder
+                    ? DB::raw(
+                        "COALESCE(ht.team_name, m.home_placeholder, 'TBD') as home_team"
+                    )
+                    : DB::raw("COALESCE(ht.team_name, 'TBD') as home_team"),
                 'm.away_team_id',
-                'at.team_name as away_team',
+                $hasPlaceholder
+                    ? DB::raw(
+                        "COALESCE(at.team_name, m.away_placeholder, 'TBD') as away_team"
+                    )
+                    : DB::raw("COALESCE(at.team_name, 'TBD') as away_team"),
                 'm.kickoff',
                 'm.venue',
                 'm.home_score',
                 'm.away_score',
+                $hasDecided
+                    ? 'm.decided_winner_id'
+                    : DB::raw('NULL as decided_winner_id'),
                 'm.status',
             ])
             ->orderByDesc('m.kickoff');
@@ -190,23 +218,45 @@ class FixtureDao implements FixtureDaoInterface
      */
     public function findCompetitionMatch(int $id): ?array
     {
+        $hasPlaceholder = Schema::hasColumn(
+            'competition_matches',
+            'home_placeholder'
+        );
+        $hasStage = Schema::hasColumn('competition_matches', 'stage');
+        $hasDecided = Schema::hasColumn(
+            'competition_matches',
+            'decided_winner_id'
+        );
+
         $row = DB::table('competition_matches as m')
             ->join('school_competitions as c', 'c.id', '=', 'm.competition_id')
-            ->join('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
-            ->join('competition_teams as at', 'at.id', '=', 'm.away_team_id')
+            ->leftJoin('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
+            ->leftJoin('competition_teams as at', 'at.id', '=', 'm.away_team_id')
             ->select([
                 'm.id',
                 'm.competition_id',
                 'c.name as competition_name',
                 'm.group_name',
+                $hasStage ? 'm.stage' : DB::raw("'group' as stage"),
                 'm.home_team_id',
-                'ht.team_name as home_team',
+                $hasPlaceholder
+                    ? DB::raw(
+                        "COALESCE(ht.team_name, m.home_placeholder, 'TBD') as home_team"
+                    )
+                    : DB::raw("COALESCE(ht.team_name, 'TBD') as home_team"),
                 'm.away_team_id',
-                'at.team_name as away_team',
+                $hasPlaceholder
+                    ? DB::raw(
+                        "COALESCE(at.team_name, m.away_placeholder, 'TBD') as away_team"
+                    )
+                    : DB::raw("COALESCE(at.team_name, 'TBD') as away_team"),
                 'm.kickoff',
                 'm.venue',
                 'm.home_score',
                 'm.away_score',
+                $hasDecided
+                    ? 'm.decided_winner_id'
+                    : DB::raw('NULL as decided_winner_id'),
                 'm.status',
             ])
             ->where('m.id', $id)
@@ -392,7 +442,9 @@ class FixtureDao implements FixtureDaoInterface
 
                 return [
                     'id' => (int) $player->id,
-                    'team_id' => (int) ($player->team_id ?? 1),
+                    'team_id' => $player->team_id !== null
+                        ? (int) $player->team_id
+                        : null,
                     'full_name' => $player->full_name,
                     'shirt_number' => $player->shirt_number,
                     'position' => $player->position,
@@ -405,6 +457,46 @@ class FixtureDao implements FixtureDaoInterface
                 ];
             })
             ->all();
+    }
+
+    /**
+     * List yellow and red card totals per team inside a competition.
+     */
+    public function listCompetitionCardCounts(int $competitionId): array
+    {
+        if (!Schema::hasTable('player_cards')) {
+            return [];
+        }
+
+        $rows = DB::table('player_cards as pc')
+            ->join(
+                'competition_matches as cm',
+                'cm.id',
+                '=',
+                'pc.competition_match_id'
+            )
+            ->where('cm.competition_id', $competitionId)
+            ->selectRaw(
+                "pc.team_name,
+                SUM(CASE WHEN pc.card_type = 'yellow' THEN 1 ELSE 0 END) as yellow_cards,
+                SUM(CASE WHEN pc.card_type = 'red' THEN 1 ELSE 0 END) as red_cards"
+            )
+            ->groupBy('pc.team_name')
+            ->get();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $teamName = trim((string) ($row->team_name ?? ''));
+            if ($teamName === '') {
+                continue;
+            }
+            $map[$teamName] = [
+                'yellow' => (int) ($row->yellow_cards ?? 0),
+                'red' => (int) ($row->red_cards ?? 0),
+            ];
+        }
+
+        return $map;
     }
 
     /**

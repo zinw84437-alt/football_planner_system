@@ -132,6 +132,11 @@ interface FixtureDaoInterface
     public function listPlayersWithStats(): array;
 
     /**
+     * List yellow and red card totals per team inside a competition.
+     */
+    public function listCompetitionCardCounts(int $competitionId): array;
+
+    /**
      * Increment a player's goal count.
      */
     public function incrementPlayerGoals(int $playerId, int $delta): void;

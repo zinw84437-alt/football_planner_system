@@ -62,6 +62,96 @@ class FixtureService implements FixtureServiceInterface
     }
 
     /**
+     * Get tournament standings, rules, podiums, and club table for /league.
+     */
+    public function getLeagueData(): array
+    {
+        $competitions = $this->fixtureDao->listCompetitionsWithTeams();
+        $allMatches = $this->fixtureDao->listCompetitionMatches(null);
+        $fixtures = $this->fixtureDao->listFixtures();
+
+        $matchesByComp = [];
+        $knockouts = [];
+        foreach ($allMatches as $match) {
+            $cid = (int) ($match['competition_id'] ?? 0);
+            $matchesByComp[$cid][] = $match;
+            $stage = strtolower((string) ($match['stage'] ?? 'group'));
+            if ($stage !== 'group') {
+                $knockouts[] = $match;
+            }
+        }
+
+        $tournamentStandings = [];
+        $podiums = [];
+
+        foreach ($competitions as $comp) {
+            $cid = (int) $comp['id'];
+            $rules = $this->parseCompetitionRules(
+                (string) ($comp['rules_json'] ?? '')
+            );
+            $compMatches = $matchesByComp[$cid] ?? [];
+            $groupMatches = array_values(array_filter(
+                $compMatches,
+                function (array $m) {
+                    return ($m['status'] ?? '') === 'completed'
+                        && strtolower((string) ($m['stage'] ?? 'group')) === 'group';
+                }
+            ));
+            $cardCounts = $this->fixtureDao->listCompetitionCardCounts($cid);
+
+            $format = (string) ($comp['format'] ?? 'round_robin');
+            $groupsMap = [];
+            foreach ($comp['teams'] as $team) {
+                $gName = $format === 'groups'
+                    ? (trim((string) ($team['group_name'] ?? '')) ?: 'Group A')
+                    : 'Standings';
+                $groupsMap[$gName][] = $team['team_name'];
+            }
+            if ($groupsMap === [] && $groupMatches === []) {
+                continue;
+            }
+
+            $groups = [];
+            ksort($groupsMap);
+            foreach ($groupsMap as $gName => $teamNames) {
+                $rows = $this->computeGroupTable(
+                    $teamNames,
+                    $groupMatches,
+                    $rules,
+                    $cardCounts,
+                    $format === 'groups' ? $gName : null
+                );
+                $groups[] = [
+                    'group_name' => $gName,
+                    'rows' => $rows,
+                ];
+            }
+
+            $tournamentStandings[] = [
+                'competition_id' => $cid,
+                'competition_name' => $comp['name'],
+                'season' => $comp['season'] ?? '',
+                'format' => $format,
+                'has_rules' => !empty($comp['rules_json']),
+                'rules' => $rules,
+                'groups' => $groups,
+            ];
+
+            $podium = $this->extractCompetitionPodium($compMatches);
+            if ($podium !== null) {
+                $podiums[$cid] = $podium;
+            }
+        }
+
+        return [
+            'tournamentStandings' => $tournamentStandings,
+            'podiums' => $podiums,
+            'clubStandings' => $this->computeStandings($fixtures),
+            'knockouts' => $knockouts,
+        ];
+    }
+
+    /**
      * Create an individual fixture or competition match.
      *
      * @param array<string, mixed> $payload
@@ -214,6 +304,11 @@ class FixtureService implements FixtureServiceInterface
             'away_score' => $payload['away_score'] ?? null,
             'status' => $nextStatus,
         ];
+        if ($matchType === 'competition_match') {
+            $updateData['decided_winner_id'] = !empty($payload['decided_winner_id'])
+                ? (int) $payload['decided_winner_id']
+                : null;
+        }
 
         $becameCompleted = ($existing['status'] ?? '') !== 'completed'
             && $nextStatus === 'completed';
@@ -536,6 +631,224 @@ class FixtureService implements FixtureServiceInterface
             'ga' => 0,
             'gd' => 0,
             'points' => 0,
+        ];
+    }
+
+    /**
+     * Parse competition rules JSON with standard defaults when unset.
+     */
+    private function parseCompetitionRules(string $rawJson): array
+    {
+        $decoded = $rawJson !== '' ? json_decode($rawJson, true) : null;
+        if (!is_array($decoded)) {
+            $decoded = [];
+        }
+
+        $tieRaw = trim((string) ($decoded['tie_breakers'] ?? ''));
+
+        return [
+            'points_win' => isset($decoded['points_win'])
+                ? (int) $decoded['points_win']
+                : 3,
+            'points_draw' => isset($decoded['points_draw'])
+                ? (int) $decoded['points_draw']
+                : 1,
+            'points_loss' => isset($decoded['points_loss'])
+                ? (int) $decoded['points_loss']
+                : 0,
+            'tie_breakers' => $tieRaw !== ''
+                ? $tieRaw
+                : 'GD, GF, H2H, GA, WIN, CARDS',
+            'card_yellow_pts' => isset($decoded['card_yellow_pts'])
+                ? (int) $decoded['card_yellow_pts']
+                : 1,
+            'card_red_pts' => isset($decoded['card_red_pts'])
+                ? (int) $decoded['card_red_pts']
+                : 3,
+            'rules_text' => trim((string) ($decoded['rules_text'] ?? '')),
+        ];
+    }
+
+    /**
+     * Compute a single competition group table using custom scoring & tie-breakers.
+     */
+    private function computeGroupTable(
+        array $teamNames,
+        array $groupMatches,
+        array $rules,
+        array $cardCounts,
+        ?string $groupFilter
+    ): array {
+        $table = [];
+        foreach ($teamNames as $name) {
+            $this->ensureStandingRow($table, (string) $name);
+            $cards = $cardCounts[$name] ?? ['yellow' => 0, 'red' => 0];
+            $table[$name]['fair_play'] =
+                ($cards['yellow'] * $rules['card_yellow_pts']) +
+                ($cards['red'] * $rules['card_red_pts']);
+        }
+
+        $winPts = $rules['points_win'];
+        $drawPts = $rules['points_draw'];
+        $lossPts = $rules['points_loss'];
+
+        $h2h = [];
+        foreach ($groupMatches as $match) {
+            if ($match['home_score'] === null || $match['away_score'] === null) {
+                continue;
+            }
+            $home = (string) $match['home_team'];
+            $away = (string) $match['away_team'];
+            if (
+                $groupFilter !== null
+                && (!isset($table[$home]) || !isset($table[$away]))
+            ) {
+                continue;
+            }
+
+            $this->ensureStandingRow($table, $home);
+            $this->ensureStandingRow($table, $away);
+            if (!isset($table[$home]['fair_play'])) {
+                $table[$home]['fair_play'] = 0;
+            }
+            if (!isset($table[$away]['fair_play'])) {
+                $table[$away]['fair_play'] = 0;
+            }
+
+            $hg = (int) $match['home_score'];
+            $ag = (int) $match['away_score'];
+
+            $table[$home]['played']++;
+            $table[$away]['played']++;
+            $table[$home]['gf'] += $hg;
+            $table[$home]['ga'] += $ag;
+            $table[$away]['gf'] += $ag;
+            $table[$away]['ga'] += $hg;
+
+            if ($hg > $ag) {
+                $table[$home]['won']++;
+                $table[$home]['points'] += $winPts;
+                $table[$away]['lost']++;
+                $table[$away]['points'] += $lossPts;
+                $h2h[$home][$away] = ($h2h[$home][$away] ?? 0) + $winPts;
+                $h2h[$away][$home] = ($h2h[$away][$home] ?? 0) + $lossPts;
+            } elseif ($hg < $ag) {
+                $table[$away]['won']++;
+                $table[$away]['points'] += $winPts;
+                $table[$home]['lost']++;
+                $table[$home]['points'] += $lossPts;
+                $h2h[$away][$home] = ($h2h[$away][$home] ?? 0) + $winPts;
+                $h2h[$home][$away] = ($h2h[$home][$away] ?? 0) + $lossPts;
+            } else {
+                $table[$home]['drawn']++;
+                $table[$away]['drawn']++;
+                $table[$home]['points'] += $drawPts;
+                $table[$away]['points'] += $drawPts;
+                $h2h[$home][$away] = ($h2h[$home][$away] ?? 0) + $drawPts;
+                $h2h[$away][$home] = ($h2h[$away][$home] ?? 0) + $drawPts;
+            }
+        }
+
+        $rows = array_values(array_map(function ($row) {
+            $row['gd'] = $row['gf'] - $row['ga'];
+            $row['fair_play'] = $row['fair_play'] ?? 0;
+
+            return $row;
+        }, $table));
+
+        $order = array_values(array_filter(array_map(
+            function (string $t) {
+                return strtoupper(trim($t));
+            },
+            explode(',', (string) $rules['tie_breakers'])
+        )));
+
+        usort($rows, function ($a, $b) use ($order, $h2h) {
+            if ($a['points'] !== $b['points']) {
+                return $b['points'] <=> $a['points'];
+            }
+
+            foreach ($order as $criterion) {
+                $cmp = match ($criterion) {
+                    'GD' => $b['gd'] <=> $a['gd'],
+                    'GF' => $b['gf'] <=> $a['gf'],
+                    'H2H' => ($h2h[$b['team_name']][$a['team_name']] ?? 0)
+                        <=> ($h2h[$a['team_name']][$b['team_name']] ?? 0),
+                    'GA' => $a['ga'] <=> $b['ga'],
+                    'WIN' => $b['won'] <=> $a['won'],
+                    'CARDS' => $a['fair_play'] <=> $b['fair_play'],
+                    default => 0,
+                };
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+            }
+
+            return strcmp($a['team_name'], $b['team_name']);
+        });
+
+        return $rows;
+    }
+
+    /**
+     * Extract Champion, Runner-up, and 3rd Place from completed knockout finals.
+     */
+    private function extractCompetitionPodium(array $compMatches): ?array
+    {
+        $champion = null;
+        $runnerUp = null;
+        $thirdPlace = null;
+
+        foreach ($compMatches as $m) {
+            if (($m['status'] ?? '') !== 'completed') {
+                continue;
+            }
+            if ($m['home_score'] === null || $m['away_score'] === null) {
+                continue;
+            }
+            $stage = strtolower((string) ($m['stage'] ?? 'group'));
+            $hg = (int) $m['home_score'];
+            $ag = (int) $m['away_score'];
+            $home = (string) $m['home_team'];
+            $away = (string) $m['away_team'];
+            $decided = !empty($m['decided_winner_id'])
+                ? (int) $m['decided_winner_id']
+                : null;
+
+            $winner = null;
+            $loser = null;
+            if ($hg > $ag) {
+                $winner = $home;
+                $loser = $away;
+            } elseif ($ag > $hg) {
+                $winner = $away;
+                $loser = $home;
+            } elseif ($decided !== null) {
+                if ((int) ($m['home_team_id'] ?? 0) === $decided) {
+                    $winner = $home;
+                    $loser = $away;
+                } elseif ((int) ($m['away_team_id'] ?? 0) === $decided) {
+                    $winner = $away;
+                    $loser = $home;
+                }
+            }
+
+            if ($stage === 'final' && $winner !== null) {
+                $champion = $winner;
+                $runnerUp = $loser;
+            } elseif ($stage === 'third_place' && $winner !== null) {
+                $thirdPlace = $winner;
+            }
+        }
+
+        if ($champion === null && $thirdPlace === null) {
+            return null;
+        }
+
+        return [
+            'champion' => $champion,
+            'runner_up' => $runnerUp,
+            'third_place' => $thirdPlace,
         ];
     }
 }

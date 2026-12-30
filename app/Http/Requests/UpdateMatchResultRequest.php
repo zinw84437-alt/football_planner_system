@@ -36,6 +36,7 @@ class UpdateMatchResultRequest extends FormRequest
         return [
             'home_score' => 'required|integer|min:0|max:99',
             'away_score' => 'required|integer|min:0|max:99',
+            'decided_winner_id' => 'nullable|integer',
             'status' => 'required|string|in:scheduled,completed,cancelled',
         ];
     }
