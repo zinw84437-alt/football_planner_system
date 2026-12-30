@@ -503,6 +503,8 @@ class CompetitionDao implements CompetitionDaoInterface
                 'm.id',
                 'm.group_name',
                 $hasStage ? 'm.stage' : DB::raw("'group' as stage"),
+                'm.home_team_id',
+                'm.away_team_id',
                 'm.kickoff',
                 'm.venue',
                 'm.home_score',

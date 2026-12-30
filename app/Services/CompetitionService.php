@@ -475,31 +475,57 @@ class CompetitionService implements CompetitionServiceInterface
             $buckets[''] = $teams;
         }
 
+        $existingMatches = $this->competitionDao->listCompetitionMatches(
+            $competitionId
+        );
+        $existingPairs = [];
+        foreach ($existingMatches as $em) {
+            $h = (int) ($em['home_team_id'] ?? 0);
+            $a = (int) ($em['away_team_id'] ?? 0);
+            if ($h > 0 && $a > 0) {
+                $existingPairs[min($h, $a) . '-' . max($h, $a)] = true;
+            }
+        }
+
         $baseDate = ! empty($comp['starts_on'])
             ? Carbon::parse($comp['starts_on'])->setTime(15, 0)
             : now()->addDay()->setTime(15, 0);
         $venue = (string) ($comp['venue'] ?? '');
         $rows = [];
-        $slot = 0;
+        $slot = count($existingMatches);
+        $hasEligibleGroup = false;
 
         foreach ($buckets as $groupName => $groupTeams) {
             if (count($groupTeams) < 2) {
                 continue;
             }
+            $hasEligibleGroup = true;
             shuffle($groupTeams);
             $count = count($groupTeams);
             for ($i = 0; $i < $count; $i++) {
                 for ($j = $i + 1; $j < $count; $j++) {
                     $home = $groupTeams[$i];
                     $away = $groupTeams[$j];
-                    if ((int) $home['id'] === (int) $away['id']) {
+                    $homeId = (int) $home['id'];
+                    $awayId = (int) $away['id'];
+                    if ($homeId === $awayId) {
                         continue;
+                    }
+                    $pairKey = min($homeId, $awayId) . '-' . max($homeId, $awayId);
+                    if (isset($existingPairs[$pairKey])) {
+                        continue;
+                    }
+                    $existingPairs[$pairKey] = true;
+                    if (random_int(0, 1) === 1) {
+                        $tmp = $homeId;
+                        $homeId = $awayId;
+                        $awayId = $tmp;
                     }
                     $rows[] = [
                         'competition_id' => $competitionId,
                         'group_name' => $groupName,
-                        'home_team_id' => (int) $home['id'],
-                        'away_team_id' => (int) $away['id'],
+                        'home_team_id' => $homeId,
+                        'away_team_id' => $awayId,
                         'kickoff' => $baseDate->copy()
                             ->addDays($slot)
                             ->format('Y-m-d H:i:s'),
@@ -511,10 +537,17 @@ class CompetitionService implements CompetitionServiceInterface
             }
         }
 
-        if ($rows === []) {
+        if (! $hasEligibleGroup) {
             return $this->fail(
                 422,
                 'Each group needs at least 2 teams to generate matches.'
+            );
+        }
+
+        if ($rows === []) {
+            return $this->fail(
+                422,
+                'All round-robin matches for these teams are already generated.'
             );
         }
 
