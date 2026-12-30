@@ -637,15 +637,21 @@ class CompetitionService implements CompetitionServiceInterface
             return $this->fail(404, 'Competition not found.');
         }
 
+        $toNullableInt = static function ($val): ?int {
+            if ($val === null || $val === '') {
+                return null;
+            }
+
+            return (int) $val;
+        };
+
         $rules = [
-            'points_win' => (int) ($data['points_win'] ?? 3),
-            'points_draw' => (int) ($data['points_draw'] ?? 1),
-            'points_loss' => (int) ($data['points_loss'] ?? 0),
-            'tie_breakers' => trim((string) (
-                $data['tie_breakers'] ?? 'GD, GF, H2H, GA, WIN, CARDS'
-            )),
-            'card_yellow_pts' => (int) ($data['card_yellow_pts'] ?? 1),
-            'card_red_pts' => (int) ($data['card_red_pts'] ?? 3),
+            'points_win' => $toNullableInt($data['points_win'] ?? null),
+            'points_draw' => $toNullableInt($data['points_draw'] ?? null),
+            'points_loss' => $toNullableInt($data['points_loss'] ?? null),
+            'tie_breakers' => trim((string) ($data['tie_breakers'] ?? '')),
+            'card_yellow_pts' => $toNullableInt($data['card_yellow_pts'] ?? null),
+            'card_red_pts' => $toNullableInt($data['card_red_pts'] ?? null),
             'rules_text' => trim((string) ($data['rules_text'] ?? '')),
         ];
 

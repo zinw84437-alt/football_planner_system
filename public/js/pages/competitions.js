@@ -340,22 +340,28 @@
     }
 
     box.innerHTML = "";
-    var pts = document.createElement("div");
-    pts.textContent =
-      "Win: " + (rules.points_win != null ? rules.points_win : 3) +
-      " pts · Draw: " + (rules.points_draw != null ? rules.points_draw : 1) +
-      " pt · Loss: " + (rules.points_loss != null ? rules.points_loss : 0) + " pts";
-    box.appendChild(pts);
+    if (rules.points_win != null || rules.points_draw != null || rules.points_loss != null) {
+      var pts = document.createElement("div");
+      pts.textContent =
+        "Win: " + (rules.points_win != null ? rules.points_win : "-") +
+        " · Draw: " + (rules.points_draw != null ? rules.points_draw : "-") +
+        " · Loss: " + (rules.points_loss != null ? rules.points_loss : "-");
+      box.appendChild(pts);
+    }
 
-    var tb = document.createElement("div");
-    tb.textContent = "Tie-breakers: " + (rules.tie_breakers || "GD, GF, H2H, GA, WIN, CARDS");
-    box.appendChild(tb);
+    if (rules.tie_breakers) {
+      var tb = document.createElement("div");
+      tb.textContent = "Tie-breakers: " + rules.tie_breakers;
+      box.appendChild(tb);
+    }
 
-    var cards = document.createElement("div");
-    cards.textContent =
-      "Fair-play deduction: Yellow -" + (rules.card_yellow_pts != null ? rules.card_yellow_pts : 1) +
-      " / Red -" + (rules.card_red_pts != null ? rules.card_red_pts : 3);
-    box.appendChild(cards);
+    if (rules.card_yellow_pts != null || rules.card_red_pts != null) {
+      var cards = document.createElement("div");
+      cards.textContent =
+        "Fair-play deduction: Yellow -" + (rules.card_yellow_pts != null ? rules.card_yellow_pts : "-") +
+        " / Red -" + (rules.card_red_pts != null ? rules.card_red_pts : "-");
+      box.appendChild(cards);
+    }
 
     if (rules.rules_text) {
       var notes = document.createElement("div");
@@ -476,17 +482,17 @@
       rules = {};
     }
     document.getElementById("ruleWinPts").value =
-      rules.points_win != null ? rules.points_win : 3;
+      rules.points_win != null ? rules.points_win : "";
     document.getElementById("ruleDrawPts").value =
-      rules.points_draw != null ? rules.points_draw : 1;
+      rules.points_draw != null ? rules.points_draw : "";
     document.getElementById("ruleLossPts").value =
-      rules.points_loss != null ? rules.points_loss : 0;
+      rules.points_loss != null ? rules.points_loss : "";
     document.getElementById("ruleTieBreakers").value =
-      rules.tie_breakers || "GD, GF, H2H, GA, WIN, CARDS";
+      rules.tie_breakers || "";
     document.getElementById("ruleYellowPts").value =
-      rules.card_yellow_pts != null ? rules.card_yellow_pts : 1;
+      rules.card_yellow_pts != null ? rules.card_yellow_pts : "";
     document.getElementById("ruleRedPts").value =
-      rules.card_red_pts != null ? rules.card_red_pts : 3;
+      rules.card_red_pts != null ? rules.card_red_pts : "";
     document.getElementById("ruleNotesText").value = rules.rules_text || "";
   }
 

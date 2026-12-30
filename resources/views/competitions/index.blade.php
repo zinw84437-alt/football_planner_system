@@ -395,29 +395,29 @@
                         <div class="form-row-3">
                             <div class="form-group">
                                 <label for="ruleWinPts" data-my="နိုင်အမှတ်" data-en="Win Pts">နိုင်အမှတ်</label>
-                                <input id="ruleWinPts" type="number" min="0" max="10" value="3" class="form-input" />
+                                <input id="ruleWinPts" type="number" min="0" max="10" placeholder="3" class="form-input" />
                             </div>
                             <div class="form-group">
                                 <label for="ruleDrawPts" data-my="သရေအမှတ်" data-en="Draw Pts">သရေအမှတ်</label>
-                                <input id="ruleDrawPts" type="number" min="0" max="10" value="1" class="form-input" />
+                                <input id="ruleDrawPts" type="number" min="0" max="10" placeholder="1" class="form-input" />
                             </div>
                             <div class="form-group">
                                 <label for="ruleLossPts" data-my="ရှုံးအမှတ်" data-en="Loss Pts">ရှုံးအမှတ်</label>
-                                <input id="ruleLossPts" type="number" min="0" max="10" value="0" class="form-input" />
+                                <input id="ruleLossPts" type="number" min="0" max="10" placeholder="0" class="form-input" />
                             </div>
                         </div>
                         <div class="form-row-3">
                             <div class="form-group">
                                 <label for="ruleTieBreakers" data-my="အမှတ်တူစဉ်" data-en="Tie-Breakers">အမှတ်တူစဉ်</label>
-                                <input id="ruleTieBreakers" type="text" value="GD, GF, H2H, GA, WIN, CARDS" class="form-input" />
+                                <input id="ruleTieBreakers" type="text" placeholder="GD, GF, H2H, GA, WIN, CARDS" class="form-input" />
                             </div>
                             <div class="form-group">
                                 <label for="ruleYellowPts" data-my="အဝါကတ်အမှတ်" data-en="Yellow Card Pts">အဝါကတ်အမှတ်</label>
-                                <input id="ruleYellowPts" type="number" min="0" max="10" value="1" class="form-input" />
+                                <input id="ruleYellowPts" type="number" min="0" max="10" placeholder="1" class="form-input" />
                             </div>
                             <div class="form-group">
                                 <label for="ruleRedPts" data-my="အနီကတ်အမှတ်" data-en="Red Card Pts">အနီကတ်အမှတ်</label>
-                                <input id="ruleRedPts" type="number" min="0" max="10" value="3" class="form-input" />
+                                <input id="ruleRedPts" type="number" min="0" max="10" placeholder="3" class="form-input" />
                             </div>
                         </div>
                         <div class="form-group">
