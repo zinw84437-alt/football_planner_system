@@ -6,6 +6,7 @@
     competitions: [],
     selectedId: 0,
     selectedTeamId: 0,
+    modalTeamId: 0,
     teams: [],
     matches: [],
     coaches: [],
@@ -22,8 +23,21 @@
     return base.replace(/\/$/, "") + path;
   }
 
+  function isBurmese() {
+    return (document.documentElement.lang || "").toLowerCase().indexOf("my") === 0 ||
+      localStorage.getItem("fp_lang") === "my";
+  }
+
   function showStatus(msg, isError) {
     var box = document.getElementById("compStatus");
+    if (!box) return;
+    box.textContent = msg;
+    box.className = "status-msg " + (isError ? "is-error" : "is-success");
+    box.hidden = false;
+  }
+
+  function showModalStatus(msg, isError) {
+    var box = document.getElementById("rosterModalStatus");
     if (!box) return;
     box.textContent = msg;
     box.className = "status-msg " + (isError ? "is-error" : "is-success");
@@ -52,59 +66,11 @@
     });
   }
 
-  function buildTeamRosterCell(team) {
-    var td = document.createElement("td");
-    var players = state.squadPlayers.filter(function (sp) {
-      return Number(sp.competition_team_id) === Number(team.id);
-    });
-
-    if (!players.length) {
-      var emptySpan = document.createElement("span");
-      emptySpan.className = "muted-text";
-      emptySpan.textContent = "No players yet";
-      td.appendChild(emptySpan);
-      return td;
+  function formatSquadBtnLabel(count) {
+    if (isBurmese()) {
+      return "👥 " + count + " ဦး (ကြည့်ရန်)";
     }
-
-    var wrap = document.createElement("div");
-    wrap.className = "team-roster-list";
-
-    players.forEach(function (sp) {
-      var chip = document.createElement("span");
-      chip.className = "team-player-chip";
-
-      var nameSpan = document.createElement("span");
-      nameSpan.textContent = sp.full_name;
-      chip.appendChild(nameSpan);
-
-      if (state.canManage) {
-        var editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.className = "chip-btn";
-        editBtn.title = "Edit player";
-        editBtn.textContent = "✎";
-        editBtn.addEventListener("click", function () {
-          startEditSquadPlayer(sp);
-        });
-
-        var delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "chip-btn is-danger";
-        delBtn.title = "Remove player";
-        delBtn.textContent = "✕";
-        delBtn.addEventListener("click", function () {
-          removeSquadPlayer(sp.id);
-        });
-
-        chip.appendChild(editBtn);
-        chip.appendChild(delBtn);
-      }
-
-      wrap.appendChild(chip);
-    });
-
-    td.appendChild(wrap);
-    return td;
+    return "👥 " + count + (count === 1 ? " Player" : " Players");
   }
 
   function renderTeams() {
@@ -167,32 +133,40 @@
       tdName.textContent = t.team_name;
 
       var tdGroup = document.createElement("td");
-      tdGroup.textContent = t.group_name || "-";
+      if (t.group_name) {
+        var groupBadge = document.createElement("span");
+        groupBadge.className = "comp-group-badge";
+        groupBadge.textContent = t.group_name;
+        tdGroup.appendChild(groupBadge);
+      } else {
+        tdGroup.textContent = "-";
+      }
 
       var tdCoach = document.createElement("td");
       tdCoach.textContent = t.coach_name || "-";
 
-      var tdRoster = buildTeamRosterCell(t);
+      var tdSquad = document.createElement("td");
+      var teamCount = state.squadPlayers.filter(function (sp) {
+        return Number(sp.competition_team_id) === Number(t.id);
+      }).length;
+      var squadBtn = document.createElement("button");
+      squadBtn.type = "button";
+      squadBtn.className = "btn-sm comp-squad-btn";
+      squadBtn.textContent = formatSquadBtnLabel(teamCount);
+      squadBtn.addEventListener("click", function () {
+        openRosterModal(t.id);
+      });
+      tdSquad.appendChild(squadBtn);
 
       tr.appendChild(tdName);
       tr.appendChild(tdGroup);
       tr.appendChild(tdCoach);
-      tr.appendChild(tdRoster);
+      tr.appendChild(tdSquad);
 
       if (state.canManage) {
         var tdAct = document.createElement("td");
-        tdAct.className = "comp-btn-row";
-
-        var addPBtn = document.createElement("button");
-        addPBtn.type = "button";
-        addPBtn.className = "btn-sm";
-        addPBtn.textContent = "+ Player";
-        addPBtn.addEventListener("click", function () {
-          state.selectedTeamId = Number(t.id);
-          if (teamSel) teamSel.value = t.id;
-          var input = document.getElementById("assignCustomName");
-          if (input) input.focus();
-        });
+        var actWrap = document.createElement("div");
+        actWrap.className = "comp-btn-row";
 
         var editBtn = document.createElement("button");
         editBtn.type = "button";
@@ -210,14 +184,133 @@
           deleteTeam(t.id);
         });
 
-        tdAct.appendChild(addPBtn);
-        tdAct.appendChild(editBtn);
-        tdAct.appendChild(delBtn);
+        actWrap.appendChild(editBtn);
+        actWrap.appendChild(delBtn);
+        tdAct.appendChild(actWrap);
         tr.appendChild(tdAct);
       }
 
       tbody.appendChild(tr);
     });
+  }
+
+  function renderRosterModal() {
+    var modal = document.getElementById("teamRosterModal");
+    var titleEl = document.getElementById("rosterModalTitle");
+    var tbody = document.getElementById("rosterModalBody");
+    if (!modal || !tbody || !state.modalTeamId) return;
+
+    var team = state.teams.find(function (t) {
+      return Number(t.id) === Number(state.modalTeamId);
+    });
+    if (!team) {
+      closeRosterModal();
+      return;
+    }
+
+    var players = state.squadPlayers.filter(function (sp) {
+      return Number(sp.competition_team_id) === Number(state.modalTeamId);
+    });
+
+    if (titleEl) {
+      titleEl.textContent =
+        team.team_name +
+        (team.group_name ? " (" + team.group_name + ")" : "") +
+        " — " +
+        players.length +
+        (isBurmese() ? " ဦး" : (players.length === 1 ? " Player" : " Players"));
+    }
+
+    tbody.innerHTML = "";
+    if (!players.length) {
+      var cols = state.canManage ? 3 : 2;
+      tbody.innerHTML = '<tr><td colspan="' + cols + '" class="muted-text">No players in this team yet.</td></tr>';
+      return;
+    }
+
+    players.forEach(function (sp, idx) {
+      var tr = document.createElement("tr");
+      var tdIdx = document.createElement("td");
+      tdIdx.textContent = String(idx + 1);
+
+      var tdName = document.createElement("td");
+      tdName.textContent = sp.full_name || "-";
+
+      tr.appendChild(tdIdx);
+      tr.appendChild(tdName);
+
+      if (state.canManage) {
+        var tdAct = document.createElement("td");
+        var wrap = document.createElement("div");
+        wrap.className = "comp-btn-row";
+
+        var editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn-sm";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", function () {
+          startModalEditPlayer(sp);
+        });
+
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-sm btn-danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", function () {
+          removeSquadPlayer(sp.id, true);
+        });
+
+        wrap.appendChild(editBtn);
+        wrap.appendChild(delBtn);
+        tdAct.appendChild(wrap);
+        tr.appendChild(tdAct);
+      }
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function openRosterModal(teamId) {
+    state.modalTeamId = Number(teamId) || 0;
+    resetModalPlayerForm();
+    var box = document.getElementById("rosterModalStatus");
+    if (box) box.hidden = true;
+    renderRosterModal();
+    var modal = document.getElementById("teamRosterModal");
+    if (modal) modal.hidden = false;
+  }
+
+  function closeRosterModal() {
+    state.modalTeamId = 0;
+    resetModalPlayerForm();
+    var modal = document.getElementById("teamRosterModal");
+    if (modal) modal.hidden = true;
+  }
+
+  function resetModalPlayerForm() {
+    var editInput = document.getElementById("modalEditAssignId");
+    var nameInput = document.getElementById("modalPlayerNameInput");
+    var cancelBtn = document.getElementById("modalPlayerCancelBtn");
+    if (editInput) editInput.value = "";
+    if (nameInput) {
+      nameInput.value = "";
+      nameInput.disabled = false;
+    }
+    if (cancelBtn) cancelBtn.hidden = true;
+  }
+
+  function startModalEditPlayer(sp) {
+    var editInput = document.getElementById("modalEditAssignId");
+    var nameInput = document.getElementById("modalPlayerNameInput");
+    var cancelBtn = document.getElementById("modalPlayerCancelBtn");
+    if (editInput) editInput.value = sp.id;
+    var isCustom = sp.player_team_id === null || sp.player_team_id === undefined;
+    if (nameInput) {
+      nameInput.value = sp.full_name || "";
+      nameInput.disabled = !isCustom;
+      if (isCustom) nameInput.focus();
+    }
+    if (cancelBtn) cancelBtn.hidden = false;
   }
 
   function renderSchoolPlayersDatalist() {
@@ -318,6 +411,9 @@
     renderTeams();
     renderSchoolPlayersDatalist();
     renderCompMatches();
+    if (state.modalTeamId) {
+      renderRosterModal();
+    }
   }
 
   function startEditCompetition(comp) {
@@ -424,34 +520,76 @@
     if (cancelBtn) cancelBtn.hidden = true;
   }
 
-  function startEditSquadPlayer(sp) {
-    var editInput = document.getElementById("assignEditId");
-    var teamSel = document.getElementById("assignTeamSelect");
-    var customInput = document.getElementById("assignCustomName");
-    var cancelBtn = document.getElementById("assignCancelBtn");
-
-    if (editInput) editInput.value = sp.id;
-    if (teamSel) teamSel.value = sp.competition_team_id;
-
-    var isCustom = sp.player_team_id === null || sp.player_team_id === undefined;
-    if (customInput) {
-      customInput.value = sp.full_name || "";
-      customInput.disabled = !isCustom;
+  async function savePlayerToTeam(teamId, playerName, editId, fromModal) {
+    var matchedSchool = state.availablePlayers.find(function (p) {
+      return (p.full_name || "").toLowerCase() === playerName.toLowerCase();
+    });
+    var payload = editId
+      ? {
+        competition_team_id: teamId,
+        player_name: playerName || null,
+      }
+      : {
+        competition_team_id: teamId,
+        player_id: matchedSchool ? matchedSchool.id : null,
+        player_name: playerName || null,
+      };
+    var url = editId
+      ? apiUrl("/api/competition-squad/" + editId)
+      : apiUrl("/api/competitions/" + state.selectedId + "/squad");
+    var method = editId ? "PUT" : "POST";
+    var res = await fetch(url, {
+      method: method,
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-CSRF-TOKEN": getCsrf(),
+      },
+      body: JSON.stringify(payload),
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      var errMsg = data.message || "Could not save player.";
+      if (fromModal) {
+        showModalStatus(errMsg, true);
+      } else {
+        showStatus(errMsg, true);
+      }
+      return false;
     }
-    if (cancelBtn) cancelBtn.hidden = false;
+
+    var okMsg = editId ? "Team player updated." : "Player added to team.";
+    if (fromModal) {
+      resetModalPlayerForm();
+      showModalStatus(okMsg, false);
+    } else {
+      resetAssignForm();
+      showStatus(okMsg, false);
+    }
+    await loadData(state.selectedId);
+    return true;
   }
 
-  async function removeSquadPlayer(assignmentId) {
+  async function removeSquadPlayer(assignmentId, fromModal) {
     var res = await fetch(apiUrl("/api/competition-squad/" + assignmentId), {
       method: "DELETE",
       headers: { "Accept": "application/json", "X-CSRF-TOKEN": getCsrf() },
     });
     var data = await res.json();
     if (!res.ok) {
-      showStatus(data.message || "Could not remove player.", true);
+      var errMsg = data.message || "Could not remove player.";
+      if (fromModal) {
+        showModalStatus(errMsg, true);
+      } else {
+        showStatus(errMsg, true);
+      }
       return;
     }
-    showStatus("Player removed from team.", false);
+    if (fromModal) {
+      showModalStatus("Player removed from team.", false);
+    } else {
+      showStatus("Player removed from team.", false);
+    }
     loadData(state.selectedId);
   }
 
@@ -464,6 +602,40 @@
     document.getElementById("competitionSelect").addEventListener("change", function () {
       loadData(this.value || 0);
     });
+
+    var closeModalBtn = document.getElementById("closeRosterModalBtn");
+    if (closeModalBtn) {
+      closeModalBtn.addEventListener("click", closeRosterModal);
+    }
+    var modalBackdrop = document.getElementById("teamRosterModal");
+    if (modalBackdrop) {
+      modalBackdrop.addEventListener("click", function (e) {
+        if (e.target === modalBackdrop) {
+          closeRosterModal();
+        }
+      });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && state.modalTeamId) {
+        closeRosterModal();
+      }
+    });
+
+    var modalCancelBtn = document.getElementById("modalPlayerCancelBtn");
+    if (modalCancelBtn) {
+      modalCancelBtn.addEventListener("click", resetModalPlayerForm);
+    }
+
+    var modalAddForm = document.getElementById("modalAddPlayerForm");
+    if (modalAddForm) {
+      modalAddForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!state.selectedId || !state.modalTeamId) return;
+        var editId = document.getElementById("modalEditAssignId")?.value || "";
+        var name = document.getElementById("modalPlayerNameInput")?.value.trim() || "";
+        await savePlayerToTeam(state.modalTeamId, name, editId, true);
+      });
+    }
 
     var editCompBtn = document.getElementById("editCompetitionBtn");
     if (editCompBtn) {
@@ -747,41 +919,9 @@
           return;
         }
         var editId = document.getElementById("assignEditId")?.value || "";
+        var teamId = document.getElementById("assignTeamSelect").value;
         var customName = document.getElementById("assignCustomName")?.value.trim() || "";
-        var matchedSchool = state.availablePlayers.find(function (p) {
-          return (p.full_name || "").toLowerCase() === customName.toLowerCase();
-        });
-        var payload = editId
-          ? {
-            competition_team_id: document.getElementById("assignTeamSelect").value,
-            player_name: customName || null,
-          }
-          : {
-            competition_team_id: document.getElementById("assignTeamSelect").value,
-            player_id: matchedSchool ? matchedSchool.id : null,
-            player_name: customName || null,
-          };
-        var url = editId
-          ? apiUrl("/api/competition-squad/" + editId)
-          : apiUrl("/api/competitions/" + state.selectedId + "/squad");
-        var method = editId ? "PUT" : "POST";
-        var res = await fetch(url, {
-          method: method,
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "X-CSRF-TOKEN": getCsrf(),
-          },
-          body: JSON.stringify(payload),
-        });
-        var data = await res.json();
-        if (!res.ok) {
-          showStatus(data.message || "Could not save player.", true);
-          return;
-        }
-        resetAssignForm();
-        showStatus(editId ? "Team player updated." : "Player added to team.", false);
-        loadData(state.selectedId);
+        await savePlayerToTeam(teamId, customName, editId, false);
       });
     }
   });

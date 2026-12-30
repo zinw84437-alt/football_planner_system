@@ -233,13 +233,13 @@
                 @endif
 
                 <div class="table-wrap">
-                    <table class="data-table">
+                    <table class="data-table comp-teams-table">
                         <thead>
                             <tr>
                                 <th data-my="အသင်း" data-en="Team">အသင်း</th>
                                 <th data-my="အုပ်စု" data-en="Group">အုပ်စု</th>
                                 <th data-my="နည်းပြ" data-en="Coach">နည်းပြ</th>
-                                <th data-my="ကစားသမားများ" data-en="Players">ကစားသမားများ</th>
+                                <th data-my="ကစားသမား" data-en="Squad">ကစားသမား</th>
                                 @if ($canManage)
                                     <th data-my="လုပ်ဆောင်ချက်" data-en="Action">လုပ်ဆောင်ချက်</th>
                                 @endif
@@ -458,6 +458,84 @@
                 </table>
             </div>
         </section>
+    </div>
+
+    <div id="teamRosterModal" class="comp-modal-backdrop" hidden>
+        <div
+            class="comp-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rosterModalTitle"
+        >
+            <div class="comp-modal-header">
+                <h3 id="rosterModalTitle">Team Roster</h3>
+                <button
+                    type="button"
+                    id="closeRosterModalBtn"
+                    class="btn-sm"
+                    aria-label="Close"
+                >
+                    ✕
+                </button>
+            </div>
+            <div id="rosterModalStatus" class="status-msg" hidden></div>
+
+            @if ($canManage)
+                <form id="modalAddPlayerForm" class="comp-modal-add-form">
+                    <input type="hidden" id="modalEditAssignId" value="" />
+                    <input
+                        id="modalPlayerNameInput"
+                        type="text"
+                        list="schoolPlayersDatalist"
+                        class="form-input"
+                        maxlength="120"
+                        placeholder="ပြိုင်ပွဲဝင်အသင်း ကစားသမားအမည်"
+                        data-my-placeholder="ပြိုင်ပွဲဝင်အသင်း ကစားသမားအမည်"
+                        data-en-placeholder="Participating Team Player Name"
+                        required
+                        autocomplete="off"
+                    />
+                    <button
+                        type="submit"
+                        id="modalPlayerSubmitBtn"
+                        class="btn-primary"
+                        data-my="ထည့်ရန်"
+                        data-en="Save"
+                    >
+                        ထည့်ရန်
+                    </button>
+                    <button
+                        type="button"
+                        id="modalPlayerCancelBtn"
+                        class="btn-sm"
+                        hidden
+                        data-my="မလုပ်တော့ပါ"
+                        data-en="Cancel"
+                    >
+                        မလုပ်တော့ပါ
+                    </button>
+                </form>
+            @endif
+
+            <div class="comp-modal-body">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th data-my="ကစားသမားအမည်" data-en="Player Name">
+                                ကစားသမားအမည်
+                            </th>
+                            @if ($canManage)
+                                <th data-my="လုပ်ဆောင်ချက်" data-en="Actions">
+                                    လုပ်ဆောင်ချက်
+                                </th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody id="rosterModalBody"></tbody>
+                </table>
+            </div>
+        </div>
     </div>
 @endsection
 
