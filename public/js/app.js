@@ -62,6 +62,12 @@
     });
 
     applyTheme(getTheme());
+
+    var titleEl = document.querySelector("title[data-title-my][data-title-en]");
+    if (titleEl) {
+      document.title = titleEl.getAttribute(currentLang === "en" ? "data-title-en" : "data-title-my");
+    }
+
     window.dispatchEvent(
       new CustomEvent("fp:languagechange", { detail: { lang: currentLang } })
     );
@@ -91,6 +97,13 @@
         sidebar.classList.remove("is-open");
         overlay.hidden = true;
       });
+
+      window.addEventListener("resize", function () {
+        if (window.innerWidth > 1024) {
+          sidebar.classList.remove("is-open");
+          overlay.hidden = true;
+        }
+      });
     }
 
     var scopeSwitcher = document.getElementById("moduleScopeSwitcher");
@@ -107,16 +120,28 @@
           link.hidden = target !== val;
         });
         if (contextLabel) {
-          contextLabel.textContent = val === "varsity"
-            ? "Varsity • Phoenix • Admin"
-            : "School Tournament • Admin";
+          var isEn = getLang() === "en";
+          if (val === "varsity") {
+            contextLabel.textContent = isEn ? "Varsity • Phoenix • Admin" : "Varsity အသင်း • Admin";
+          } else {
+            contextLabel.textContent = isEn ? "School Tournament • Admin" : "ကျောင်းတွင်းပြိုင်ပွဲ • Admin";
+          }
         }
         var weeklyStrip = document.getElementById("varsityTrainingStrip");
         if (weeklyStrip) {
           weeklyStrip.hidden = val !== "varsity";
         }
+        var tournWrap = document.getElementById("tournamentOverviewPanel");
+        var varsityWrap = document.getElementById("varsityOverviewPanel");
+        if (tournWrap && varsityWrap) {
+          tournWrap.hidden = val === "varsity";
+          varsityWrap.hidden = val !== "varsity";
+        }
       };
       applyScope(localStorage.getItem(SCOPE_KEY) || "internal");
+      window.addEventListener("fp:languagechange", function () {
+        applyScope(localStorage.getItem(SCOPE_KEY) || "internal");
+      });
       scopeSwitcher.addEventListener("click", function (ev) {
         var btn = ev.target.closest(".sidebar-scope-btn");
         if (!btn) return;
@@ -163,6 +188,7 @@
         var nextTheme = getTheme() === "dark" ? "light" : "dark";
         localStorage.setItem(THEME_KEY, nextTheme);
         applyTheme(nextTheme);
+        closeMenus();
         return;
       }
 

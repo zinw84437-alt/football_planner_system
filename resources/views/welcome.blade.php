@@ -48,9 +48,39 @@
 
     $leaderRow = $snapshotGroup['rows'][0] ?? null;
     $canPostNotices = in_array($role, ['admin', 'coach'], true);
+    $isInternalCoach = $role === 'coach'
+        && !empty($user?->coach_competition_team_id)
+        && empty($user?->coach_team_id);
+    $isUnassignedCoach = $role === 'coach'
+        && empty($user?->coach_team_id)
+        && empty($user?->coach_competition_team_id);
+    $isVarsityCoach = $role === 'coach' && !$isInternalCoach && !$isUnassignedCoach;
+    $varsitySquad = $overview['squad'] ?? [];
+    $varsityMatches = array_values(array_filter(
+        array_merge($liveFixtures, $results),
+        fn ($m) => ($m['scope'] ?? '') === 'varsity' || ($m['match_type'] ?? '') === 'fixture'
+    ));
+    $weeklyTraining = $overview['weeklyTraining'] ?? [];
 @endphp
 
 <div class="dash-page">
+    @if ($isUnassignedCoach)
+        <section id="unassignedCoachBanner" class="panel-card" style="border-left:4px solid var(--primary);">
+            <strong
+                data-my="အသင်းတာဝန် သတ်မှတ်ပေးရန် လိုအပ်ပါသည်"
+                data-en="Coach Team Assignment Pending"
+            >အသင်းတာဝန် သတ်မှတ်ပေးရန် လိုအပ်ပါသည်</strong>
+            <p
+                class="dash-muted"
+                style="margin-top:4px;"
+                data-my="သင့်နည်းပြအကောင့်ကို Varsity အသင်း သို့မဟုတ် ပြိုင်ပွဲဝင်အသင်းတစ်ခုခုနှင့် မချိတ်ဆက်ရသေးပါ။ စီမံခန့်ခွဲသူ (Admin) ထံ ဆက်သွယ်၍ အသင်းသတ်မှတ်ပေးရန် တောင်းဆိုနိုင်ပါသည်။"
+                data-en="Your coach account has not been assigned to a Varsity or Tournament team yet. Contact an Administrator to assign your team scope."
+            >
+                သင့်နည်းပြအကောင့်ကို Varsity အသင်း သို့မဟုတ် ပြိုင်ပွဲဝင်အသင်းတစ်ခုခုနှင့် မချိတ်ဆက်ရသေးပါ။ စီမံခန့်ခွဲသူ (Admin) ထံ ဆက်သွယ်၍ အသင်းသတ်မှတ်ပေးရန် တောင်းဆိုနိုင်ပါသည်။
+            </p>
+        </section>
+    @endif
+
     <section class="dash-hero">
         <div class="dash-hero-left">
             <span class="dash-hero-eyebrow">{{ $clubName }} · {{ $club['season'] ?? '2026/27' }}</span>
@@ -87,6 +117,7 @@
         </div>
     </section>
 
+    <div id="tournamentOverviewPanel" @if ($isVarsityCoach) hidden @endif>
     <div class="dash-kpi-grid">
         <article class="dash-kpi-card">
             <span class="dash-kpi-label" data-my="ပြိုင်ပွဲဝင်အသင်း စုစုပေါင်း" data-en="Total Internal Teams">
@@ -256,10 +287,86 @@
             @endif
         </section>
     </div>
+    </div>
+
+    <div id="varsityOverviewPanel" @if (!$isVarsityCoach) hidden @endif>
+        <div class="dash-kpi-grid">
+            <article class="dash-kpi-card">
+                <span class="dash-kpi-label" data-my="Varsity ကစားသမား" data-en="Varsity Squad">
+                    Varsity ကစားသမား
+                </span>
+                <strong class="dash-kpi-value">{{ count($varsitySquad) }}</strong>
+                <span class="dash-kpi-sub" data-my="မှတ်ပုံတင်ပြီး ကစားသမား" data-en="Registered club players">
+                    မှတ်ပုံတင်ပြီး ကစားသမား
+                </span>
+            </article>
+            <article class="dash-kpi-card is-blue">
+                <span class="dash-kpi-label" data-my="Varsity ပွဲစဉ်များ" data-en="Varsity Matches">
+                    Varsity ပွဲစဉ်များ
+                </span>
+                <strong class="dash-kpi-value">{{ count($varsityMatches) }}</strong>
+                <span class="dash-kpi-sub" data-my="စီစဉ်ထား / ကစားပြီး" data-en="Scheduled & completed">
+                    စီစဉ်ထား / ကစားပြီး
+                </span>
+            </article>
+            <article class="dash-kpi-card is-blue">
+                <span class="dash-kpi-label" data-my="ယခုအပတ် လေ့ကျင့်ရေး" data-en="Weekly Training">
+                    ယခုအပတ် လေ့ကျင့်ရေး
+                </span>
+                <strong class="dash-kpi-value">{{ count($weeklyTraining) }}</strong>
+                <span class="dash-kpi-sub" data-my="တနင်္လာ – တနင်္ဂနွေ" data-en="Mon – Sun sessions">
+                    တနင်္လာ – တနင်္ဂနွေ
+                </span>
+            </article>
+            <article class="dash-kpi-card">
+                <span class="dash-kpi-label" data-my="အိမ်ကွင်း" data-en="Home Ground">
+                    အိမ်ကွင်း
+                </span>
+                <strong class="dash-kpi-value" style="font-size:1.1rem;">{{ $club['home_ground'] ?? 'UCSH Pitch' }}</strong>
+                <span class="dash-kpi-sub">{{ $clubName }}</span>
+            </article>
+        </div>
+
+        <section class="dash-card" style="margin-top:16px;">
+            <header class="dash-card-head">
+                <h3 data-my="Varsity ပွဲစဉ်နှင့် လူစာရင်း" data-en="Varsity Team Quick View">
+                    Varsity ပွဲစဉ်နှင့် လူစာရင်း
+                </h3>
+                <a href="{{ route('squad.index') }}" class="dash-view-link" data-my="ကစားသမားများသို့ →" data-en="Manage squad →">
+                    ကစားသမားများသို့ →
+                </a>
+            </header>
+            @if ($varsityMatches !== [])
+                <div class="dash-table-wrap">
+                    <table class="dash-table">
+                        <thead>
+                            <tr>
+                                <th data-my="ပွဲစဉ်" data-en="MATCHUP">ပွဲစဉ်</th>
+                                <th data-my="အချိန် / ကွင်း" data-en="DATE / VENUE">အချိန် / ကွင်း</th>
+                                <th data-my="အခြေအနေ" data-en="STATUS">အခြေအနေ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (array_slice($varsityMatches, 0, 5) as $vm)
+                                <tr>
+                                    <td><strong>{{ $vm['home_team'] }} vs {{ $vm['away_team'] }}</strong></td>
+                                    <td>{{ $vm['kickoff'] }}{{ !empty($vm['venue']) ? ' · ' . $vm['venue'] : '' }}</td>
+                                    <td>{{ ucfirst($vm['status'] ?? 'scheduled') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="dash-muted" data-my="Varsity ပွဲစဉ် မရှိသေးပါ။" data-en="No Varsity fixtures scheduled yet.">
+                    Varsity ပွဲစဉ် မရှိသေးပါ။
+                </p>
+            @endif
+        </section>
+    </div>
 
     @auth
         @php
-            $weeklyTraining = $overview['weeklyTraining'] ?? [];
             $weekStart = now()->startOfWeek();
             $weekDays = [];
             for ($d = 0; $d < 7; $d++) {
@@ -277,7 +384,7 @@
                 }
             }
         @endphp
-        <section id="varsityTrainingStrip" class="dash-card" hidden>
+        <section id="varsityTrainingStrip" class="dash-card" @if (!$isVarsityCoach) hidden @endif>
             <header class="dash-card-head">
                 <h3 data-my="တစ်ပတ်စာ လေ့ကျင့်ရေးအစီအစဉ် (တနင်္လာ – တနင်္ဂနွေ)" data-en="Weekly Training Strip (Mon – Sun)">
                     တစ်ပတ်စာ လေ့ကျင့်ရေးအစီအစဉ် (တနင်္လာ – တနင်္ဂနွေ)

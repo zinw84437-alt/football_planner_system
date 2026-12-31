@@ -5,11 +5,16 @@
     $isInternalCoach = $role === 'coach'
         && !empty($currentUser?->coach_competition_team_id)
         && empty($currentUser?->coach_team_id);
+    $isUnassignedCoach = $role === 'coach'
+        && empty($currentUser?->coach_team_id)
+        && empty($currentUser?->coach_competition_team_id);
 
     $contextTeamName = 'UCSH Football';
     try {
         if ($role === 'coach') {
-            if (
+            if ($isUnassignedCoach) {
+                $contextTeamName = 'UCSH Football';
+            } elseif (
                 $isInternalCoach
                 && \Illuminate\Support\Facades\Schema::hasTable('competition_teams')
             ) {
@@ -138,7 +143,13 @@
                 <span class="sidebar-context-badge" aria-hidden="true">⚽</span>
                 <div class="sidebar-context-meta">
                     <strong id="clubTitle">{{ $contextTeamName }}</strong>
-                    <small id="clubMeta">{{ $isInternalCoach ? 'Internal Tournament • Coach' : 'Varsity Team • Coach' }}</small>
+                    @if ($isUnassignedCoach)
+                        <small id="clubMeta" data-my="နည်းပြ • အသင်းမသတ်မှတ်ရသေး" data-en="Coach • Unassigned">Coach • Unassigned</small>
+                    @elseif ($isInternalCoach)
+                        <small id="clubMeta" data-my="ကျောင်းတွင်းပြိုင်ပွဲ • နည်းပြ" data-en="Internal Tournament • Coach">Internal Tournament • Coach</small>
+                    @else
+                        <small id="clubMeta" data-my="Varsity အသင်း • နည်းပြ" data-en="Varsity Team • Coach">Varsity Team • Coach</small>
+                    @endif
                 </div>
             </div>
 
@@ -190,7 +201,7 @@
                 <span class="sidebar-context-badge" aria-hidden="true">⚽</span>
                 <div class="sidebar-context-meta">
                     <strong id="clubTitle">{{ $contextTeamName }}</strong>
-                    <small id="clubMeta">Player Portal</small>
+                    <small id="clubMeta" data-my="ကစားသမား ပေါ်တယ်" data-en="Player Portal">Player Portal</small>
                 </div>
             </div>
 
