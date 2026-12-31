@@ -4,6 +4,7 @@
 @section('page-title', 'အကောင့်ဝင်ရန်')
 @section('page-title-my', 'အကောင့်ဝင်ရန်')
 @section('page-title-en', 'Sign in')
+@section('auth-minimal', '1')
 
 @section('content')
     <div class="auth-wrap">
@@ -20,8 +21,18 @@
             </p>
 
             @if ($errors->any())
-                <div class="auth-error-box">
-                    {{ $errors->first() }}
+                @php
+                    $errMsg = $errors->first();
+                    $isCredErr = str_contains($errMsg, 'မှားယွင်း');
+                @endphp
+                <div
+                    class="auth-error-box"
+                    @if ($isCredErr)
+                        data-my="အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။"
+                        data-en="Username or password is incorrect."
+                    @endif
+                >
+                    {{ $errMsg }}
                 </div>
             @endif
 
