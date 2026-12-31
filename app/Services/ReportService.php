@@ -49,8 +49,24 @@ class ReportService implements ReportServiceInterface
             );
         }
 
-        $scopeUserId = $user->role === 'admin' ? null : (int) $user->id;
-        $reports = $this->reportDao->listReports($scopeUserId);
+        $scopeUserId = null;
+        $scopeTeamId = null;
+        $scopeCompTeamId = null;
+
+        if ($user->role === 'coach') {
+            $scopeUserId = (int) $user->id;
+            if (!empty($user->coach_competition_team_id)) {
+                $scopeCompTeamId = (int) $user->coach_competition_team_id;
+            } else {
+                $scopeTeamId = (int) ($user->coach_team_id ?: 1);
+            }
+        }
+
+        $reports = $this->reportDao->listReports(
+            $scopeUserId,
+            $scopeTeamId,
+            $scopeCompTeamId
+        );
 
         $adminUnseen = count(array_filter($reports, function ($r) {
             return !($r['admin_seen'] ?? false);
@@ -88,14 +104,21 @@ class ReportService implements ReportServiceInterface
             );
         }
 
-        $teamId = (int) ($user->coach_team_id ?: 1);
+        $isInternalCoach = $user->role === 'coach'
+            && !empty($user->coach_competition_team_id);
+        $compTeamId = $isInternalCoach
+            ? (int) $user->coach_competition_team_id
+            : null;
+        $teamId = $isInternalCoach
+            ? null
+            : (int) ($user->coach_team_id ?: 1);
         $teamName = !empty($payload['team_name'])
             ? trim((string) $payload['team_name'])
-            : $this->reportDao->resolveTeamName($teamId);
+            : $this->reportDao->resolveTeamName($teamId ?? 1, $compTeamId);
 
         $id = $this->reportDao->createReport([
             'team_id' => $teamId,
-            'competition_team_id' => $user->coach_competition_team_id ?: null,
+            'competition_team_id' => $compTeamId,
             'team_name' => $teamName,
             'title' => trim((string) $payload['title']),
             'category' => $payload['category'] ?? 'equipment',

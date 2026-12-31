@@ -18,10 +18,12 @@ interface ReportDaoInterface
 {
     /**
      * List all reports for Admin or reports submitted by a specific Coach.
-     *
-     * @return list<array<string, mixed>>
      */
-    public function listReports(?int $submittedByUserId = null): array;
+    public function listReports(
+        ?int $submittedByUserId = null,
+        ?int $teamId = null,
+        ?int $competitionTeamId = null
+    ): array;
 
     /**
      * Find a single report by ID.
@@ -50,7 +52,10 @@ interface ReportDaoInterface
     public function deleteReport(int $id): bool;
 
     /**
-     * Resolve team display name for a team ID.
+     * Resolve team display name for a varsity or competition team ID.
      */
-    public function resolveTeamName(int $teamId): string;
+    public function resolveTeamName(
+        int $teamId,
+        ?int $competitionTeamId = null
+    ): string;
 }
