@@ -5,6 +5,7 @@
   }
 
   const baseUrl = (root.dataset.baseUrl || '').replace(/\/+$/, '');
+  const homeUrl = root.dataset.homeUrl || apiUrl('/');
   const csrfToken = document
     .querySelector('meta[name="csrf-token"]')
     ?.getAttribute('content') || '';
@@ -66,6 +67,9 @@
     }
     document.getElementById('pfNewPassword').value = '';
     showSuccess('Profile updated successfully.');
+    setTimeout(function () {
+      window.location.href = homeUrl;
+    }, 800);
   });
 
   avatarForm?.addEventListener('submit', async function (e) {

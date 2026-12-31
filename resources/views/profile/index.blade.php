@@ -18,6 +18,7 @@
     id="profileApp"
     class="profile-page"
     data-base-url="{{ url('/') }}"
+    data-home-url="{{ ($profile['role'] ?? '') === 'player' ? route('player.dashboard') : route('home') }}"
 >
     <header class="pf-header">
         <div>
@@ -89,6 +90,15 @@
                     <textarea id="pfBio" rows="3" maxlength="500">{{ $profile['bio'] ?? '' }}</textarea>
                 </label>
                 <div class="pf-actions">
+                    <a
+                        href="{{ ($profile['role'] ?? '') === 'player' ? route('player.dashboard') : route('home') }}"
+                        class="btn-secondary"
+                        style="text-decoration:none;display:inline-flex;align-items:center;"
+                        data-my="← နောက်သို့"
+                        data-en="← Back"
+                    >
+                        ← နောက်သို့
+                    </a>
                     <button type="submit" class="btn-primary" data-my="ပရိုဖိုင် သိမ်းဆည်းမည်" data-en="Save Changes">
                         ပရိုဖိုင် သိမ်းဆည်းမည်
                     </button>
