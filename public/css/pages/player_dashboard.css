@@ -9,6 +9,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  min-height: 56px;
 }
 
 .player-header h1 {
@@ -45,11 +46,12 @@
   border-radius: 999px;
   padding: 0.3rem 0.72rem;
   font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .player-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.85rem;
 }
 
@@ -64,11 +66,13 @@
 .pl-stat-card {
   display: grid;
   gap: 0.28rem;
+  min-height: 78px;
 }
 
 .pl-stat-label {
   font-size: 0.8rem;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .pl-stat-value {
@@ -82,8 +86,22 @@
   align-items: start;
 }
 
+.pl-left-stack {
+  display: grid;
+  gap: 1rem;
+}
+
 @media (max-width: 920px) {
   .player-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .player-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pl-form-row {
     grid-template-columns: 1fr;
   }
 }
@@ -142,6 +160,7 @@
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .pl-tab.is-active {
@@ -165,6 +184,41 @@
   padding: 0.65rem 0.75rem;
   text-align: left;
   border-bottom: 1px solid var(--border);
+}
+
+.pl-table th.pl-num-col,
+.pl-table td.pl-num-col {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pl-notice-replies {
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border);
+}
+
+.pl-reply-line {
+  font-size: 0.82rem;
+  color: var(--text-main);
+}
+
+.pl-reply-form {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+}
+
+.pl-reply-form input {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.35rem 0.6rem;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.82rem;
 }
 
 .pl-stack {
@@ -218,6 +272,7 @@
   padding: 0.5rem 0.95rem;
   cursor: pointer;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .btn-sm {
@@ -228,4 +283,5 @@
   background: var(--bg-card);
   color: var(--text-main);
   font-size: 0.8rem;
+  white-space: nowrap;
 }

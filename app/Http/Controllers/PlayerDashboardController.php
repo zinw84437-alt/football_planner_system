@@ -11,10 +11,12 @@
 namespace App\Http\Controllers;
 
 use App\Contracts\Services\PlayerDashboardServiceInterface;
+use App\Http\Requests\UpdateCaptainTeamRequest;
 use App\Http\Requests\UpdatePlayerProfileRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 /**
  * SystemName : Football Planner System
@@ -94,5 +96,50 @@ class PlayerDashboardController extends Controller
             'status' => 'ok',
             'data' => $dashboard,
         ]);
+    }
+
+    /**
+     * Reply to a Coach notice as the authenticated player.
+     */
+    public function replyNotice(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'reply_text' => 'required|string|max:500',
+        ]);
+
+        $dashboard = $this->playerDashboardService->replyNotice(
+            $request->user(),
+            $id,
+            (string) $validated['reply_text']
+        );
+
+        return response()->json([
+            'status' => 'created',
+            'data' => $dashboard,
+        ], 201);
+    }
+
+    /**
+     * Update team profile fields when requested by an assigned Captain.
+     */
+    public function updateTeamProfile(
+        UpdateCaptainTeamRequest $request
+    ): JsonResponse {
+        try {
+            $profile = $this->playerDashboardService->updateCaptainTeam(
+                $request->user(),
+                $request->validated()
+            );
+
+            return response()->json([
+                'status' => 'ok',
+                'data' => $profile,
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $exception->getMessage(),
+            ], 403);
+        }
     }
 }

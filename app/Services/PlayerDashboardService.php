@@ -46,12 +46,20 @@ class PlayerDashboardService implements PlayerDashboardServiceInterface
         }
 
         $profile = $this->dao->findPlayerProfile((int) $user->id);
-        $teamId = (int) ($profile['team_id'] ?? 1);
+        $teamId = $profile['team_id'] ?? null;
+        $compTeamId = $profile['competition_team_id'] ?? null;
         $teamName = (string) ($profile['team_name'] ?? 'Team #1');
 
-        $fixtures = $this->dao->listTeamFixtures($teamName);
+        $fixtures = $this->dao->listTeamFixtures(
+            $teamName,
+            $teamId === null ? $compTeamId : null
+        );
         $training = $this->dao->listTeamTraining($teamId, (int) $user->id);
-        $notices = $this->dao->listCoachNotices($teamId, (int) $user->id);
+        $notices = $this->dao->listCoachNotices(
+            $teamId,
+            (int) $user->id,
+            $teamId === null ? $compTeamId : null
+        );
         $standings = $this->computeStandings(
             $this->dao->listCompletedFixtures()
         );
@@ -125,6 +133,54 @@ class PlayerDashboardService implements PlayerDashboardServiceInterface
         $this->dao->acknowledgeNotice($noticeId, (int) $user->id);
 
         return $this->getDashboard($user);
+    }
+
+    /**
+     * Reply to a Coach-to-Player notice as the current player.
+     */
+    public function replyNotice(
+        ?User $user,
+        int $noticeId,
+        string $replyText
+    ): array {
+        if (!$user) {
+            throw new InvalidArgumentException('Authentication required.');
+        }
+
+        $trimmed = trim($replyText);
+        if ($trimmed === '') {
+            throw new InvalidArgumentException('Reply text cannot be empty.');
+        }
+
+        $this->dao->addNoticeReply($noticeId, (int) $user->id, $trimmed);
+
+        return $this->getDashboard($user);
+    }
+
+    /**
+     * Update team profile fields when authorized as team Captain.
+     */
+    public function updateCaptainTeam(?User $user, array $payload): array
+    {
+        if (!$user) {
+            throw new InvalidArgumentException('Authentication required.');
+        }
+
+        $profile = $this->dao->findPlayerProfile((int) $user->id);
+        if (empty($profile['is_captain']) || empty($profile['team_id'])) {
+            throw new InvalidArgumentException(
+                'Only an assigned Varsity Captain can update team profile.'
+            );
+        }
+
+        $this->dao->updateTeamProfileByCaptain((int) $profile['team_id'], [
+            'team_name' => trim((string) $payload['team_name']),
+            'coach_name' => trim((string) ($payload['coach_name'] ?? '')),
+            'home_venue' => trim((string) ($payload['home_venue'] ?? '')),
+            'description' => trim((string) ($payload['description'] ?? '')),
+        ]);
+
+        return $this->dao->findPlayerProfile((int) $user->id);
     }
 
     /**

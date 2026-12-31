@@ -136,8 +136,16 @@ Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function (
         '/api/player/profile',
         [PlayerDashboardController::class, 'updateProfile']
     )->name('api.player.profile.update');
+    Route::put(
+        '/api/player/team-profile',
+        [PlayerDashboardController::class, 'updateTeamProfile']
+    )->name('api.player.team.update');
     Route::post(
         '/api/player/notices/{id}/acknowledge',
         [PlayerDashboardController::class, 'acknowledgeNotice']
     )->name('api.player.notices.acknowledge');
+    Route::post(
+        '/api/player/notices/{id}/reply',
+        [PlayerDashboardController::class, 'replyNotice']
+    )->name('api.player.notices.reply');
 });

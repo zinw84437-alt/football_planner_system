@@ -6,16 +6,24 @@
 @section('page-title-en', 'Player Dashboard & Profile')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/pages/player_dashboard.css') }}?v={{ filemtime(public_path('css/pages/player_dashboard.css')) }}" />
+    <link
+        rel="stylesheet"
+        href="{{ asset('css/pages/player_dashboard.css') }}?v={{ file_exists(public_path('css/pages/player_dashboard.css')) ? filemtime(public_path('css/pages/player_dashboard.css')) : '1' }}"
+    />
 @endpush
 
 @push('scripts')
-    <script defer src="{{ asset('js/pages/player_dashboard.js') }}?v={{ filemtime(public_path('js/pages/player_dashboard.js')) }}"></script>
+    <script
+        defer
+        src="{{ asset('js/pages/player_dashboard.js') }}?v={{ file_exists(public_path('js/pages/player_dashboard.js')) ? filemtime(public_path('js/pages/player_dashboard.js')) : '1' }}"
+    ></script>
 @endpush
 
 @section('content')
 @php
     $p = $dashboard['profile'] ?? [];
+    $tp = $p['team_profile'] ?? [];
+    $isCaptain = !empty($p['is_captain']) && !empty($p['team_id']);
     $notif = $dashboard['notifications'] ?? [
         'total_unread' => 0,
         'match_unread' => 0,
@@ -44,16 +52,30 @@
                     · {{ $p['position'] }}
                 @endif
                 @if (!empty($p['is_captain']))
-                    <span class="pl-captain-badge">C · Captain</span>
+                    <span class="pl-captain-badge" data-my="C · အသင်းခေါင်းဆောင်" data-en="C · Captain">
+                        C · အသင်းခေါင်းဆောင်
+                    </span>
                 @endif
             </p>
         </div>
 
         <div class="pl-notif-strip" aria-label="Notification Badges">
-            <span class="pl-notif-pill">🔔 Total <strong id="plNotifTotal">{{ $notif['total_unread'] }}</strong></span>
-            <span class="pl-notif-pill">⚽ Match <strong id="plNotifMatch">{{ $notif['match_unread'] }}</strong></span>
-            <span class="pl-notif-pill">◉ Training <strong id="plNotifTraining">{{ $notif['training_unread'] }}</strong></span>
-            <span class="pl-notif-pill">✉ Notice <strong id="plNotifNotice">{{ $notif['notice_unread'] }}</strong></span>
+            <span class="pl-notif-pill">
+                🔔 <span data-my="စုစုပေါင်း" data-en="Total">စုစုပေါင်း</span>
+                <strong id="plNotifTotal">{{ $notif['total_unread'] }}</strong>
+            </span>
+            <span class="pl-notif-pill">
+                ⚽ <span data-my="ပွဲစဉ်" data-en="Match">ပွဲစဉ်</span>
+                <strong id="plNotifMatch">{{ $notif['match_unread'] }}</strong>
+            </span>
+            <span class="pl-notif-pill">
+                ◉ <span data-my="လေ့ကျင့်" data-en="Training">လေ့ကျင့်</span>
+                <strong id="plNotifTraining">{{ $notif['training_unread'] }}</strong>
+            </span>
+            <span class="pl-notif-pill">
+                ✉ <span data-my="ကြေညာ" data-en="Notice">ကြေညာ</span>
+                <strong id="plNotifNotice">{{ $notif['notice_unread'] }}</strong>
+            </span>
         </div>
     </header>
 
@@ -80,44 +102,87 @@
     <div id="playerSuccess" class="pl-success" hidden></div>
 
     <div class="player-layout">
-        <section class="pl-card">
-            <h2 data-my="ကိုယ်ရေးအချက်အလက်နှင့် ကြံ့ခိုင်မှု ပြင်ဆင်ရန်" data-en="Personal Profile & Availability">
-                ကိုယ်ရေးအချက်အလက်နှင့် ကြံ့ခိုင်မှု ပြင်ဆင်ရန်
-            </h2>
-            <form id="playerProfileForm" class="pl-form">
-                <label class="pl-field">
-                    <span data-my="အမည်" data-en="Full Name">အမည်</span>
-                    <input type="text" id="plFullName" value="{{ $p['full_name'] ?? '' }}" maxlength="120" required />
-                </label>
-                <div class="pl-form-row">
+        <div class="pl-left-stack">
+            <section class="pl-card">
+                <h2 data-my="ကိုယ်ရေးအချက်အလက်နှင့် ကြံ့ခိုင်မှု ပြင်ဆင်ရန်" data-en="Personal Profile & Availability">
+                    ကိုယ်ရေးအချက်အလက်နှင့် ကြံ့ခိုင်မှု ပြင်ဆင်ရန်
+                </h2>
+                <form id="playerProfileForm" class="pl-form">
                     <label class="pl-field">
-                        <span data-my="ဖုန်းနံပါတ်" data-en="Phone">ဖုန်းနံပါတ်</span>
-                        <input type="text" id="plPhone" value="{{ $p['phone'] ?? '' }}" maxlength="30" />
+                        <span data-my="အမည်" data-en="Full Name">အမည်</span>
+                        <input type="text" id="plFullName" value="{{ $p['full_name'] ?? '' }}" maxlength="120" required />
+                    </label>
+                    <div class="pl-form-row">
+                        <label class="pl-field">
+                            <span data-my="ဖုန်းနံပါတ်" data-en="Phone">ဖုန်းနံပါတ်</span>
+                            <input type="text" id="plPhone" value="{{ $p['phone'] ?? '' }}" maxlength="30" />
+                        </label>
+                        <label class="pl-field">
+                            <span data-my="ကြံ့ခိုင်မှု အခြေအနေ" data-en="Availability">ကြံ့ခိုင်မှု အခြေအနေ</span>
+                            <select id="plAvailability">
+                                <option value="available" data-my="ကစားနိုင်သည်" data-en="Available" {{ ($p['availability'] ?? '') === 'available' ? 'selected' : '' }}>ကစားနိုင်သည်</option>
+                                <option value="injured" data-my="ဒဏ်ရာရ" data-en="Injured" {{ ($p['availability'] ?? '') === 'injured' ? 'selected' : '' }}>ဒဏ်ရာရ</option>
+                                <option value="unavailable" data-my="မကစားနိုင်ပါ" data-en="Unavailable" {{ ($p['availability'] ?? '') === 'unavailable' ? 'selected' : '' }}>မကစားနိုင်ပါ</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label class="pl-field">
+                        <span data-my="ကြံ့ခိုင်မှု မှတ်ချက်" data-en="Availability Note">ကြံ့ခိုင်မှု မှတ်ချက်</span>
+                        <input
+                            type="text"
+                            id="plAvailNote"
+                            value="{{ $p['availability_note'] ?? '' }}"
+                            maxlength="255"
+                            placeholder="ဥပမာ - ပွဲအပြည့် ကစားနိုင်ပါသည်"
+                            data-placeholder-my="ဥပမာ - ပွဲအပြည့် ကစားနိုင်ပါသည်"
+                            data-placeholder-en="e.g., Ready for full match"
+                        />
                     </label>
                     <label class="pl-field">
-                        <span data-my="ကြံ့ခိုင်မှု အခြေအနေ" data-en="Availability">ကြံ့ခိုင်မှု အခြေအနေ</span>
-                        <select id="plAvailability">
-                            <option value="available" {{ ($p['availability'] ?? '') === 'available' ? 'selected' : '' }}>Available</option>
-                            <option value="injured" {{ ($p['availability'] ?? '') === 'injured' ? 'selected' : '' }}>Injured</option>
-                            <option value="unavailable" {{ ($p['availability'] ?? '') === 'unavailable' ? 'selected' : '' }}>Unavailable</option>
-                        </select>
+                        <span data-my="ကိုယ်ရေးအကျဉ်း" data-en="Bio">ကိုယ်ရေးအကျဉ်း</span>
+                        <textarea id="plBio" rows="3" maxlength="500">{{ $p['bio'] ?? '' }}</textarea>
                     </label>
-                </div>
-                <label class="pl-field">
-                    <span data-my="ကြံ့ခိုင်မှု မှတ်ချက်" data-en="Availability Note">ကြံ့ခိုင်မှု မှတ်ချက်</span>
-                    <input type="text" id="plAvailNote" value="{{ $p['availability_note'] ?? '' }}" maxlength="255" placeholder="e.g., Ready for full match" />
-                </label>
-                <label class="pl-field">
-                    <span data-my="ကိုယ်ရေးအကျဉ်း" data-en="Bio">ကိုယ်ရေးအကျဉ်း</span>
-                    <textarea id="plBio" rows="3" maxlength="500">{{ $p['bio'] ?? '' }}</textarea>
-                </label>
-                <div class="pl-form-actions">
-                    <button type="submit" class="btn-primary" data-my="သိမ်းဆည်းမည်" data-en="Save Profile">
-                        သိမ်းဆည်းမည်
-                    </button>
-                </div>
-            </form>
-        </section>
+                    <div class="pl-form-actions">
+                        <button type="submit" class="btn-primary" data-my="သိမ်းဆည်းမည်" data-en="Save Profile">
+                            သိမ်းဆည်းမည်
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            @if ($isCaptain)
+                <section class="pl-card" id="captainTeamCard">
+                    <h2 data-my="အသင်းအချက်အလက် ပြင်ဆင်ရန် (Captain)" data-en="Team Profile (Captain Edit)">
+                        အသင်းအချက်အလက် ပြင်ဆင်ရန် (Captain)
+                    </h2>
+                    <form id="captainTeamForm" class="pl-form">
+                        <label class="pl-field">
+                            <span data-my="အသင်းအမည်" data-en="Team Name">အသင်းအမည်</span>
+                            <input type="text" id="cpTeamName" value="{{ $tp['team_name'] ?? ($p['team_name'] ?? '') }}" maxlength="120" required />
+                        </label>
+                        <div class="pl-form-row">
+                            <label class="pl-field">
+                                <span data-my="နည်းပြအမည်" data-en="Coach Name">နည်းပြအမည်</span>
+                                <input type="text" id="cpCoachName" value="{{ $tp['coach_name'] ?? '' }}" maxlength="120" />
+                            </label>
+                            <label class="pl-field">
+                                <span data-my="အိမ်ကွင်း" data-en="Home Venue">အိမ်ကွင်း</span>
+                                <input type="text" id="cpHomeVenue" value="{{ $tp['home_venue'] ?? '' }}" maxlength="160" />
+                            </label>
+                        </div>
+                        <label class="pl-field">
+                            <span data-my="အသင်းအကြောင်း" data-en="Description">အသင်းအကြောင်း</span>
+                            <textarea id="cpDescription" rows="2" maxlength="1000">{{ $tp['description'] ?? '' }}</textarea>
+                        </label>
+                        <div class="pl-form-actions">
+                            <button type="submit" class="btn-primary" data-my="အသင်းအချက်အလက် သိမ်းမည်" data-en="Save Team Profile">
+                                အသင်းအချက်အလက် သိမ်းမည်
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            @endif
+        </div>
 
         <section class="pl-card">
             <div class="pl-tabs" role="tablist">
@@ -132,10 +197,10 @@
                     <table class="pl-table">
                         <thead>
                             <tr>
-                                <th>Kickoff</th>
-                                <th>Matchup</th>
-                                <th>Score</th>
-                                <th>Status</th>
+                                <th data-my="ပွဲချိန်" data-en="Kickoff">ပွဲချိန်</th>
+                                <th data-my="ပွဲစဉ်" data-en="Matchup">ပွဲစဉ်</th>
+                                <th class="pl-num-col" data-my="ရလဒ်" data-en="Score">ရလဒ်</th>
+                                <th class="pl-num-col" data-my="အခြေအနေ" data-en="Status">အခြေအနေ</th>
                             </tr>
                         </thead>
                         <tbody id="plFixturesBody"></tbody>
@@ -153,17 +218,17 @@
 
             <div id="plTab-standings" class="pl-panel" hidden>
                 <div class="pl-table-wrap">
-                    <table class="pl-table">
+                    <table class="pl-table pl-standings-table">
                         <thead>
                             <tr>
-                                <th>#</th>
-                                <th>Team</th>
-                                <th>P</th>
-                                <th>W</th>
-                                <th>D</th>
-                                <th>L</th>
-                                <th>GD</th>
-                                <th>PTS</th>
+                                <th class="pl-num-col">#</th>
+                                <th data-my="အသင်း" data-en="Team">အသင်း</th>
+                                <th class="pl-num-col">P</th>
+                                <th class="pl-num-col">W</th>
+                                <th class="pl-num-col">D</th>
+                                <th class="pl-num-col">L</th>
+                                <th class="pl-num-col">GD</th>
+                                <th class="pl-num-col">PTS</th>
                             </tr>
                         </thead>
                         <tbody id="plStandingsBody"></tbody>
