@@ -188,7 +188,7 @@
             </header>
             @if ($knockouts !== [])
                 <div class="league-table-wrap">
-                    <table class="league-table">
+                    <table class="league-table league-knockout-table">
                         <thead>
                             <tr>
                                 <th data-my="အဆင့်" data-en="STAGE">STAGE</th>
@@ -199,9 +199,9 @@
                         <tbody>
                             @foreach ($knockouts as $ko)
                                 <tr>
-                                    <td><span class="league-pill">{{ strtoupper($ko['stage'] ?? 'KNOCKOUT') }}</span></td>
-                                    <td><strong>{{ $ko['home_team'] }}</strong> vs <strong>{{ $ko['away_team'] }}</strong></td>
-                                    <td><strong>{{ $ko['home_score'] !== null ? ($ko['home_score'] . ' - ' . $ko['away_score']) : 'vs' }}</strong></td>
+                                    <td><span class="league-pill">{{ strtoupper(str_replace('_', '-', $ko['stage'] ?? 'KNOCKOUT')) }}</span></td>
+                                    <td><strong>{{ $ko['home_team'] }}</strong> <span class="league-muted">vs</span> <strong>{{ $ko['away_team'] }}</strong></td>
+                                    <td><strong>{{ ($ko['status'] ?? '') === 'completed' && $ko['home_score'] !== null && $ko['away_score'] !== null ? ($ko['home_score'] . ' - ' . $ko['away_score']) : '-' }}</strong></td>
                                 </tr>
                             @endforeach
                         </tbody>

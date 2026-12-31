@@ -108,6 +108,8 @@
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) var(--bg-page);
 }
 
 .league-table {
@@ -116,6 +118,11 @@
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.86rem;
+}
+
+.league-knockout-table {
+  min-width: 0;
+  width: 100%;
 }
 
 .league-table th,
@@ -144,6 +151,24 @@
 .league-table th:nth-child(n + 3),
 .league-table td:nth-child(n + 3) {
   width: 56px;
+}
+
+.league-knockout-table th:nth-child(1),
+.league-knockout-table td:nth-child(1) {
+  width: 136px;
+  text-align: center;
+}
+
+.league-knockout-table th:nth-child(2),
+.league-knockout-table td:nth-child(2) {
+  width: auto;
+  text-align: left;
+}
+
+.league-knockout-table th:nth-child(3),
+.league-knockout-table td:nth-child(3) {
+  width: 72px;
+  text-align: center;
 }
 
 .league-two-col {
