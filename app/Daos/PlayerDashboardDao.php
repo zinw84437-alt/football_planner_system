@@ -37,27 +37,87 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
                 ->first();
         }
 
-        $teamId = (int) ($player->team_id ?? $user->coach_team_id ?? 1);
+        $compAssignment = null;
+        if (
+            !empty($user->player_id)
+            && Schema::hasTable('competition_team_players')
+            && Schema::hasTable('competition_teams')
+        ) {
+            $compAssignment = DB::table('competition_team_players as ctp')
+                ->join(
+                    'competition_teams as ct',
+                    'ct.id',
+                    '=',
+                    'ctp.competition_team_id'
+                )
+                ->where('ctp.player_id', (int) $user->player_id)
+                ->select([
+                    'ctp.competition_team_id',
+                    'ctp.shirt_number',
+                    'ctp.position',
+                    'ctp.lineup_role',
+                    'ctp.is_captain',
+                    'ct.team_name',
+                ])
+                ->first();
+        }
+
+        $compTeamId = $compAssignment
+            ? (int) $compAssignment->competition_team_id
+            : null;
+        $hasVarsity = $player && !empty($player->team_id);
+        $isUnlinked = !$player && !$compAssignment;
+        $teamId = $hasVarsity
+            ? (int) $player->team_id
+            : ($isUnlinked ? (int) ($user->coach_team_id ?: 1) : null);
+
+        $teamName = $teamId !== null
+            ? $this->resolveTeamName($teamId)
+            : (string) ($compAssignment?->team_name ?? 'Competition Team');
+
+        $teamProfile = [];
+        if ($teamId !== null && Schema::hasTable('team_profile')) {
+            $tp = DB::table('team_profile')->where('id', $teamId)->first();
+            if ($tp) {
+                $teamProfile = [
+                    'team_name' => (string) ($tp->team_name ?? ''),
+                    'description' => (string) ($tp->description ?? ''),
+                    'coach_name' => (string) ($tp->coach_name ?? ''),
+                    'home_venue' => (string) ($tp->home_venue ?? ''),
+                ];
+            }
+        }
+
         $displayName = $user->full_name ?? $user->name ?? 'Player';
 
         return [
             'user_id' => (int) $user->id,
             'player_id' => $player ? (int) $player->id : null,
             'team_id' => $teamId,
-            'team_name' => $this->resolveTeamName($teamId),
+            'competition_team_id' => $compTeamId,
+            'team_name' => $teamName,
+            'team_profile' => $teamProfile,
             'full_name' => $player->full_name ?? $displayName,
             'email' => (string) $user->email,
             'phone' => (string) ($user->phone ?? ''),
             'bio' => (string) ($user->bio ?? ''),
-            'shirt_number' => $player->shirt_number ?? null,
-            'position' => (string) ($player->position ?? ''),
-            'lineup_role' => (string) ($player->lineup_role ?? 'reserve'),
+            'shirt_number' => $player?->shirt_number
+                ?? ($compAssignment?->shirt_number ?? null),
+            'position' => (string) (
+                $player?->position ?: ($compAssignment?->position ?? '')
+            ),
+            'lineup_role' => (string) (
+                $player?->lineup_role ?: ($compAssignment?->lineup_role ?? 'reserve')
+            ),
             'availability' => (string) ($player->availability ?? 'available'),
             'availability_note' => (string) ($player->availability_note ?? ''),
             'availability_updated_at' => $player->availability_updated_at ?? null,
             'appearances' => (int) ($player->appearances ?? 0),
             'goals' => (int) ($player->goals ?? 0),
-            'is_captain' => (bool) ($player->is_captain ?? false),
+            'is_captain' => (bool) (
+                ($player->is_captain ?? false)
+                || ($compAssignment->is_captain ?? false)
+            ),
         ];
     }
 
@@ -123,11 +183,41 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
     /**
      * List read-only fixtures scoped to the player's team.
      */
-    public function listTeamFixtures(string $teamName): array
-    {
+    public function listTeamFixtures(
+        string $teamName,
+        ?int $competitionTeamId = null
+    ): array {
+        if (
+            $competitionTeamId !== null
+            && Schema::hasTable('competition_matches')
+            && Schema::hasTable('competition_teams')
+        ) {
+            return DB::table('competition_matches as m')
+                ->join('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
+                ->join('competition_teams as at', 'at.id', '=', 'm.away_team_id')
+                ->where(function ($q) use ($competitionTeamId) {
+                    $q->where('m.home_team_id', $competitionTeamId)
+                        ->orWhere('m.away_team_id', $competitionTeamId);
+                })
+                ->select([
+                    'm.id',
+                    'ht.team_name as home_team',
+                    'at.team_name as away_team',
+                    'm.kickoff',
+                    'm.venue',
+                    'm.home_score',
+                    'm.away_score',
+                    'm.status',
+                ])
+                ->orderByDesc('m.kickoff')
+                ->get()
+                ->map(fn ($row) => (array) $row)
+                ->all();
+        }
+
         $needle = mb_strtolower(trim($teamName));
 
-        $fixtures = DB::table('fixtures')
+        return DB::table('fixtures')
             ->orderByDesc('kickoff')
             ->get()
             ->filter(function ($row) use ($needle) {
@@ -144,8 +234,6 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
             })
             ->values()
             ->all();
-
-        return $fixtures;
     }
 
     /**
@@ -167,9 +255,9 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
     /**
      * List read-only training sessions scoped to the player's team.
      */
-    public function listTeamTraining(int $teamId, int $userId): array
+    public function listTeamTraining(?int $teamId, int $userId): array
     {
-        if (!Schema::hasTable('training_sessions')) {
+        if ($teamId === null || !Schema::hasTable('training_sessions')) {
             return [];
         }
 
@@ -198,8 +286,11 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
     /**
      * List published Coach-to-Player notices for the player's team.
      */
-    public function listCoachNotices(int $teamId, int $userId): array
-    {
+    public function listCoachNotices(
+        ?int $teamId,
+        int $userId,
+        ?int $competitionTeamId = null
+    ): array {
         if (!Schema::hasTable('news_announcements')) {
             return [];
         }
@@ -207,8 +298,12 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
         $userCol = Schema::hasColumn('users', 'full_name')
             ? 'full_name'
             : 'name';
+        $hasCompCol = Schema::hasColumn(
+            'news_announcements',
+            'competition_team_id'
+        );
 
-        $notices = DB::table('news_announcements as n')
+        $query = DB::table('news_announcements as n')
             ->leftJoin('users as u', 'u.id', '=', 'n.created_by')
             ->select([
                 'n.id',
@@ -220,17 +315,36 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
             ])
             ->where('n.is_published', true)
             ->whereIn('n.target_audience', ['all', 'player', 'team'])
-            ->where(function ($q) use ($teamId) {
-                $q->whereNull('n.team_id')->orWhere('n.team_id', $teamId);
-            })
-            ->orderByDesc('n.created_at')
-            ->get();
+            ->orderByDesc('n.created_at');
+
+        if ($competitionTeamId !== null && $hasCompCol) {
+            $query->where(function ($q) use ($competitionTeamId) {
+                $q->where('n.competition_team_id', $competitionTeamId)
+                    ->orWhere(function ($g) {
+                        $g->whereNull('n.team_id')
+                            ->whereNull('n.competition_team_id');
+                    });
+            });
+        } elseif ($teamId !== null) {
+            $query->where(function ($q) use ($teamId, $hasCompCol) {
+                $q->where('n.team_id', $teamId)->orWhere(function ($g) use ($hasCompCol) {
+                    $g->whereNull('n.team_id');
+                    if ($hasCompCol) {
+                        $g->whereNull('n.competition_team_id');
+                    }
+                });
+            });
+        }
+
+        $notices = $query->get();
+        $noticeIds = $notices->pluck('id')->all();
 
         $ackSet = [];
         $ackCounts = [];
-        if (Schema::hasTable('notice_acknowledgements')) {
+        if ($noticeIds !== [] && Schema::hasTable('notice_acknowledgements')) {
             $rows = DB::table('notice_acknowledgements')
                 ->where('notice_type', 'announcement')
+                ->whereIn('notice_id', $noticeIds)
                 ->get();
             foreach ($rows as $row) {
                 $nid = (int) $row->notice_id;
@@ -241,8 +355,29 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
             }
         }
 
-        return $notices->map(function ($row) use ($ackSet, $ackCounts) {
+        $repliesMap = collect();
+        if ($noticeIds !== [] && Schema::hasTable('notice_replies')) {
+            $repliesMap = DB::table('notice_replies as r')
+                ->join('users as ru', 'ru.id', '=', 'r.user_id')
+                ->select([
+                    'r.id',
+                    'r.notice_id',
+                    'r.reply_text',
+                    'r.created_at',
+                    "ru.{$userCol} as user_name",
+                ])
+                ->where('r.notice_type', 'announcement')
+                ->whereIn('r.notice_id', $noticeIds)
+                ->orderBy('r.created_at')
+                ->get()
+                ->groupBy('notice_id');
+        }
+
+        return $notices->map(function ($row) use ($ackSet, $ackCounts, $repliesMap) {
             $id = (int) $row->id;
+            $replies = ($repliesMap[$id] ?? collect())->map(function ($r) {
+                return (array) $r;
+            })->values()->all();
 
             return [
                 'id' => $id,
@@ -253,6 +388,7 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
                 'created_at' => (string) $row->created_at,
                 'ack_count' => $ackCounts[$id] ?? 0,
                 'user_acknowledged' => isset($ackSet[$id]),
+                'replies' => $replies,
             ];
         })->all();
     }
@@ -262,7 +398,7 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
      */
     public function getPlayerNotificationSummary(
         int $userId,
-        int $teamId
+        ?int $teamId
     ): array {
         $matchUnread = 0;
         if (Schema::hasTable('match_schedule_notifications')) {
@@ -273,7 +409,7 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
         }
 
         $trainingUnread = 0;
-        if (Schema::hasTable('training_notifications')) {
+        if ($teamId !== null && Schema::hasTable('training_notifications')) {
             $trainingUnread = (int) DB::table('training_notifications as tn')
                 ->join('training_sessions as ts', 'ts.id', '=', 'tn.session_id')
                 ->where('tn.user_id', $userId)
@@ -316,5 +452,44 @@ class PlayerDashboardDao implements PlayerDashboardDaoInterface
             ],
             ['acknowledged_at' => now()]
         );
+    }
+
+    /**
+     * Add a reply to a Coach notice on behalf of the player.
+     */
+    public function addNoticeReply(
+        int $noticeId,
+        int $userId,
+        string $replyText
+    ): void {
+        if (!Schema::hasTable('notice_replies')) {
+            return;
+        }
+
+        DB::table('notice_replies')->insert([
+            'notice_type' => 'announcement',
+            'notice_id' => $noticeId,
+            'user_id' => $userId,
+            'reply_text' => $replyText,
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Update club team profile fields when requested by a team Captain.
+     */
+    public function updateTeamProfileByCaptain(int $teamId, array $data): void
+    {
+        if (!Schema::hasTable('team_profile')) {
+            return;
+        }
+
+        DB::table('team_profile')->where('id', $teamId)->update([
+            'team_name' => $data['team_name'],
+            'coach_name' => $data['coach_name'] ?? '',
+            'home_venue' => $data['home_venue'] ?? '',
+            'description' => $data['description'] ?? '',
+            'updated_at' => now(),
+        ]);
     }
 }

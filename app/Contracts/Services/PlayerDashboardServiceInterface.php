@@ -32,4 +32,18 @@ interface PlayerDashboardServiceInterface
      * Acknowledge a Coach-to-Player notice as the current player.
      */
     public function acknowledgeNotice(?User $user, int $noticeId): array;
+
+    /**
+     * Reply to a Coach-to-Player notice as the current player.
+     */
+    public function replyNotice(
+        ?User $user,
+        int $noticeId,
+        string $replyText
+    ): array;
+
+    /**
+     * Update team profile fields when authorized as team Captain.
+     */
+    public function updateCaptainTeam(?User $user, array $payload): array;
 }
