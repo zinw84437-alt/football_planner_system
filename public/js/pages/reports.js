@@ -172,11 +172,17 @@
           + escapeHtml(t('Mark Seen', 'မြင်ပြီးမှတ်မည်')) + '</button>'
         : '';
 
+      const scopeBadge = '<span class="rp-badge">'
+        + escapeHtml(r.competition_team_id
+          ? t('Tournament', 'ပြိုင်ပွဲ')
+          : t('Varsity Team', 'Varsity အသင်း'))
+        + '</span>';
+
       return '<article class="rp-card">'
         + '<div class="rp-card-head">'
         + '<h3>' + escapeHtml(r.title) + '</h3>'
         + '<div class="rp-badges">'
-        + unseenBadge + coachUnreadBadge
+        + scopeBadge + unseenBadge + coachUnreadBadge
         + '<span class="rp-badge ' + statusCls + '">'
         + escapeHtml(translateStatus(r.status || 'needed')) + '</span>'
         + '</div></div>'
@@ -229,6 +235,11 @@
   });
   document.getElementById('cancelRpModalBtn')?.addEventListener('click', function () {
     modal.hidden = true;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal && !modal.hidden) {
+      modal.hidden = true;
+    }
   });
 
   reportForm?.addEventListener('submit', async function (e) {
@@ -312,6 +323,15 @@
     syncStaticLabels();
     renderReports();
   });
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      syncStaticLabels();
+      renderReports();
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang'],
+    });
+  }
 
   syncStaticLabels();
   loadReports();
