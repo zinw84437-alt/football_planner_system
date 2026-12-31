@@ -52,10 +52,12 @@ class FanPortalController extends Controller
         }
 
         $announcements = $this->fanPortalService->getFanAnnouncements($user);
+        $overview = $this->fanPortalService->getPortalOverview($user);
 
         return view('welcome', [
             'fanNews' => $announcements['fanNews'],
             'adminAnnouncements' => $announcements['adminAnnouncements'],
+            'overview' => $overview,
         ]);
     }
 
