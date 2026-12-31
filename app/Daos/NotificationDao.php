@@ -87,33 +87,49 @@ class NotificationDao implements NotificationDaoInterface
     /**
      * Sync deduplicated schedule alerts for upcoming fixtures and matches.
      */
-    public function syncMatchScheduleNotifications(int $userId): void
-    {
-        $now = now();
+    public function syncMatchScheduleNotifications(
+        int $userId,
+        array $scope = []
+    ): void {
+        $nowYgn = now('Asia/Yangon');
+        $windowStart = $nowYgn->copy()->subMinutes(15)->format('Y-m-d H:i:s');
+        $now = $nowYgn->format('Y-m-d H:i:s');
+        $includeVarsity = $scope['include_varsity'] ?? true;
+        $includeComp = $scope['include_competition'] ?? true;
+        $teamId = $scope['team_id'] ?? null;
+        $compTeamIds = $scope['competition_team_ids'] ?? null;
         $rows = [];
 
-        $fixtureIds = DB::table('fixtures')
-            ->where('status', 'scheduled')
-            ->where('kickoff', '>=', $now)
-            ->pluck('id');
-
-        foreach ($fixtureIds as $id) {
-            $rows[] = [
-                'match_type' => 'fixture',
-                'match_id' => (int) $id,
-                'user_id' => $userId,
-                'is_read' => false,
-                'created_at' => $now,
-            ];
+        if ($includeVarsity) {
+            $fixtureQuery = DB::table('fixtures')
+                ->where('status', 'scheduled')
+                ->where('kickoff', '>=', $windowStart);
+            if ($teamId !== null && Schema::hasColumn('fixtures', 'team_id')) {
+                $fixtureQuery->where('team_id', $teamId);
+            }
+            foreach ($fixtureQuery->pluck('id') as $id) {
+                $rows[] = [
+                    'match_type' => 'fixture',
+                    'match_id' => (int) $id,
+                    'user_id' => $userId,
+                    'is_read' => false,
+                    'created_at' => $now,
+                ];
+            }
         }
 
-        if (Schema::hasTable('competition_matches')) {
-            $compIds = DB::table('competition_matches')
+        if ($includeComp && Schema::hasTable('competition_matches')) {
+            $compQuery = DB::table('competition_matches')
                 ->where('status', 'scheduled')
-                ->where('kickoff', '>=', $now)
-                ->pluck('id');
+                ->where('kickoff', '>=', $windowStart);
+            if (is_array($compTeamIds) && $compTeamIds !== []) {
+                $compQuery->where(function ($q) use ($compTeamIds) {
+                    $q->whereIn('home_team_id', $compTeamIds)
+                        ->orWhereIn('away_team_id', $compTeamIds);
+                });
+            }
 
-            foreach ($compIds as $id) {
+            foreach ($compQuery->pluck('id') as $id) {
                 $rows[] = [
                     'match_type' => 'competition',
                     'match_id' => (int) $id,
@@ -138,7 +154,8 @@ class NotificationDao implements NotificationDaoInterface
             return;
         }
 
-        $now = now();
+        $nowYgn = now('Asia/Yangon');
+        $now = $nowYgn->format('Y-m-d H:i:s');
         $query = DB::table('training_sessions')
             ->where('status', 'scheduled')
             ->where('starts_at', '>=', $now);
@@ -168,12 +185,17 @@ class NotificationDao implements NotificationDaoInterface
     public function syncAnnouncementNotifications(
         int $userId,
         string $role,
-        ?int $teamId
+        ?int $teamId,
+        ?int $competitionTeamId = null
     ): void {
         if (!Schema::hasTable('news_announcements')) {
             return;
         }
 
+        $hasCompCol = Schema::hasColumn(
+            'news_announcements',
+            'competition_team_id'
+        );
         $query = DB::table('news_announcements')
             ->where('is_published', true);
 
@@ -183,13 +205,26 @@ class NotificationDao implements NotificationDaoInterface
             $query->whereIn('target_audience', ['all', 'coach', 'team']);
         }
 
-        if ($teamId !== null) {
-            $query->where(function ($q) use ($teamId) {
-                $q->whereNull('team_id')->orWhere('team_id', $teamId);
+        if ($competitionTeamId !== null && $hasCompCol) {
+            $query->where(function ($q) use ($competitionTeamId) {
+                $q->where('competition_team_id', $competitionTeamId)
+                    ->orWhere(function ($g) {
+                        $g->whereNull('team_id')
+                            ->whereNull('competition_team_id');
+                    });
+            });
+        } elseif ($teamId !== null) {
+            $query->where(function ($q) use ($teamId, $hasCompCol) {
+                $q->where('team_id', $teamId)->orWhere(function ($g) use ($hasCompCol) {
+                    $g->whereNull('team_id');
+                    if ($hasCompCol) {
+                        $g->whereNull('competition_team_id');
+                    }
+                });
             });
         }
 
-        $now = now();
+        $now = now('Asia/Yangon')->format('Y-m-d H:i:s');
         $rows = [];
         foreach ($query->pluck('id') as $announcementId) {
             $rows[] = [
@@ -207,19 +242,27 @@ class NotificationDao implements NotificationDaoInterface
 
     /**
      * Fetch match schedule notification items for a user.
-     *
-     * @return list<array<string, mixed>>
      */
-    public function getMatchScheduleItems(int $userId): array
-    {
+    public function getMatchScheduleItems(
+        int $userId,
+        array $scope = []
+    ): array {
+        $includeVarsity = $scope['include_varsity'] ?? true;
+        $includeComp = $scope['include_competition'] ?? true;
+        $teamId = $scope['team_id'] ?? null;
+        $compTeamIds = $scope['competition_team_ids'] ?? null;
         $items = [];
 
-        $fixtureRows = DB::table('match_schedule_notifications as n')
-            ->join('fixtures as f', 'f.id', '=', 'n.match_id')
-            ->where('n.user_id', $userId)
-            ->where('n.match_type', 'fixture')
-            ->where('f.status', 'scheduled')
-            ->select([
+        if ($includeVarsity) {
+            $fixtureQuery = DB::table('match_schedule_notifications as n')
+                ->join('fixtures as f', 'f.id', '=', 'n.match_id')
+                ->where('n.user_id', $userId)
+                ->where('n.match_type', 'fixture')
+                ->where('f.status', 'scheduled');
+            if ($teamId !== null && Schema::hasColumn('fixtures', 'team_id')) {
+                $fixtureQuery->where('f.team_id', $teamId);
+            }
+            $fixtureRows = $fixtureQuery->select([
                 'n.match_id',
                 'n.is_read',
                 'n.created_at',
@@ -228,41 +271,46 @@ class NotificationDao implements NotificationDaoInterface
                 'f.kickoff',
                 'f.venue',
                 'f.competition',
-            ])
-            ->get();
+            ])->get();
 
-        foreach ($fixtureRows as $row) {
-            $items[] = [
-                'uid' => 'match_schedule:fixture:' . $row->match_id,
-                'category' => 'match_schedule',
-                'target_type' => 'fixture',
-                'target_id' => (int) $row->match_id,
-                'title' => $row->home_team . ' vs ' . $row->away_team,
-                'subtitle' => 'New fixture scheduled · ' . $row->kickoff,
-                'meta' => $row->venue ?: $row->competition,
-                'is_read' => (bool) $row->is_read,
-                'sort_at' => (string) $row->kickoff,
-                'url' => '/fixtures',
-            ];
+            foreach ($fixtureRows as $row) {
+                $items[] = [
+                    'uid' => 'match_schedule:fixture:' . $row->match_id,
+                    'category' => 'match_schedule',
+                    'target_type' => 'fixture',
+                    'target_id' => (int) $row->match_id,
+                    'title' => $row->home_team . ' vs ' . $row->away_team,
+                    'subtitle' => 'New fixture scheduled · ' . $row->kickoff,
+                    'meta' => $row->venue ?: $row->competition,
+                    'is_read' => (bool) $row->is_read,
+                    'sort_at' => (string) $row->kickoff,
+                    'url' => '/fixtures',
+                ];
+            }
         }
 
-        if (Schema::hasTable('competition_matches')) {
-            $compRows = DB::table('match_schedule_notifications as n')
+        if ($includeComp && Schema::hasTable('competition_matches')) {
+            $compQuery = DB::table('match_schedule_notifications as n')
                 ->join('competition_matches as m', 'm.id', '=', 'n.match_id')
                 ->join('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
                 ->join('competition_teams as at', 'at.id', '=', 'm.away_team_id')
                 ->where('n.user_id', $userId)
                 ->where('n.match_type', 'competition')
-                ->where('m.status', 'scheduled')
-                ->select([
-                    'n.match_id',
-                    'n.is_read',
-                    'm.kickoff',
-                    'm.venue',
-                    'ht.team_name as home_team',
-                    'at.team_name as away_team',
-                ])
-                ->get();
+                ->where('m.status', 'scheduled');
+            if (is_array($compTeamIds) && $compTeamIds !== []) {
+                $compQuery->where(function ($q) use ($compTeamIds) {
+                    $q->whereIn('m.home_team_id', $compTeamIds)
+                        ->orWhereIn('m.away_team_id', $compTeamIds);
+                });
+            }
+            $compRows = $compQuery->select([
+                'n.match_id',
+                'n.is_read',
+                'm.kickoff',
+                'm.venue',
+                'ht.team_name as home_team',
+                'at.team_name as away_team',
+            ])->get();
 
             foreach ($compRows as $row) {
                 $items[] = [
@@ -284,54 +332,64 @@ class NotificationDao implements NotificationDaoInterface
     }
 
     /**
-     * Fetch 24-hour starting-soon match alerts for a user.
-     *
-     * @return list<array<string, mixed>>
+     * Fetch -15m to +24h (Asia/Yangon) starting-soon match alerts for a user.
      */
-    public function getStartingSoonMatchItems(int $userId): array
-    {
-        $now = now();
-        $cutoff = $now->copy()->addHours(24);
+    public function getStartingSoonMatchItems(
+        int $userId,
+        array $scope = []
+    ): array {
+        $nowYgn = now('Asia/Yangon');
+        $startWindow = $nowYgn->copy()->subMinutes(15)->format('Y-m-d H:i:s');
+        $endWindow = $nowYgn->copy()->addHours(24)->format('Y-m-d H:i:s');
+        $includeVarsity = $scope['include_varsity'] ?? true;
+        $includeComp = $scope['include_competition'] ?? true;
+        $teamId = $scope['team_id'] ?? null;
+        $compTeamIds = $scope['competition_team_ids'] ?? null;
         $items = [];
 
-        $fixtures = DB::table('fixtures as f')
-            ->leftJoin('match_notifications as mn', function ($join) use ($userId) {
-                $join->on('mn.match_id', '=', 'f.id')
-                    ->where('mn.match_type', '=', 'fixture')
-                    ->where('mn.user_id', '=', $userId);
-            })
-            ->where('f.status', 'scheduled')
-            ->whereBetween('f.kickoff', [$now, $cutoff])
-            ->select([
+        if ($includeVarsity) {
+            $fixtureQuery = DB::table('fixtures as f')
+                ->leftJoin('match_notifications as mn', function ($join) use ($userId) {
+                    $join->on('mn.match_id', '=', 'f.id')
+                        ->where('mn.match_type', '=', 'fixture')
+                        ->where('mn.user_id', '=', $userId);
+                })
+                ->where('f.status', 'scheduled')
+                ->whereBetween('f.kickoff', [$startWindow, $endWindow]);
+            if ($teamId !== null && Schema::hasColumn('fixtures', 'team_id')) {
+                $fixtureQuery->where('f.team_id', $teamId);
+            }
+            $fixtures = $fixtureQuery->select([
                 'f.id',
                 'f.home_team',
                 'f.away_team',
                 'f.kickoff',
                 'f.venue',
                 'mn.dismissed_kickoff',
-            ])
-            ->get();
+            ])->get();
 
-        foreach ($fixtures as $row) {
-            $dismissed = $row->dismissed_kickoff !== null
-                && (string) $row->dismissed_kickoff === (string) $row->kickoff;
-            $items[] = [
-                'uid' => 'match_soon:fixture:' . $row->id,
-                'category' => 'match_soon',
-                'target_type' => 'fixture',
-                'target_id' => (int) $row->id,
-                'title' => 'Starting < 24h: ' . $row->home_team
-                    . ' vs ' . $row->away_team,
-                'subtitle' => 'Kickoff: ' . $row->kickoff,
-                'meta' => $row->venue ?: 'Matchday',
-                'is_read' => $dismissed,
-                'sort_at' => (string) $row->kickoff,
-                'url' => '/fixtures',
-            ];
+            foreach ($fixtures as $row) {
+                $dismissed = $row->dismissed_kickoff !== null
+                    && (string) $row->dismissed_kickoff === (string) $row->kickoff;
+                $items[] = [
+                    'uid' => 'match_soon:fixture:' . $row->id,
+                    'category' => 'match_soon',
+                    'target_type' => 'fixture',
+                    'target_id' => (int) $row->id,
+                    'title' => $row->home_team . ' vs ' . $row->away_team,
+                    'subtitle' => 'Kickoff: ' . $row->kickoff,
+                    'meta' => $row->venue ?: 'Matchday',
+                    'kickoff' => (string) $row->kickoff,
+                    'venue' => (string) ($row->venue ?: 'Matchday'),
+                    'is_read' => $dismissed,
+                    'sort_at' => (string) $row->kickoff,
+                    'url' => '/fixtures',
+                ];
+            }
         }
 
-        if (Schema::hasTable('competition_matches')) {
-            $compRows = DB::table('competition_matches as m')
+        if ($includeComp && Schema::hasTable('competition_matches')) {
+            $compQuery = DB::table('competition_matches as m')
                 ->join('competition_teams as ht', 'ht.id', '=', 'm.home_team_id')
                 ->join('competition_teams as at', 'at.id', '=', 'm.away_team_id')
                 ->leftJoin('match_notifications as mn', function ($join) use ($userId) {
@@ -340,16 +398,21 @@ class NotificationDao implements NotificationDaoInterface
                         ->where('mn.user_id', '=', $userId);
                 })
                 ->where('m.status', 'scheduled')
-                ->whereBetween('m.kickoff', [$now, $cutoff])
-                ->select([
-                    'm.id',
-                    'ht.team_name as home_team',
-                    'at.team_name as away_team',
-                    'm.kickoff',
-                    'm.venue',
-                    'mn.dismissed_kickoff',
-                ])
-                ->get();
+                ->whereBetween('m.kickoff', [$startWindow, $endWindow]);
+            if (is_array($compTeamIds) && $compTeamIds !== []) {
+                $compQuery->where(function ($q) use ($compTeamIds) {
+                    $q->whereIn('m.home_team_id', $compTeamIds)
+                        ->orWhereIn('m.away_team_id', $compTeamIds);
+                });
+            }
+            $compRows = $compQuery->select([
+                'm.id',
+                'ht.team_name as home_team',
+                'at.team_name as away_team',
+                'm.kickoff',
+                'm.venue',
+                'mn.dismissed_kickoff',
+            ])->get();
 
             foreach ($compRows as $row) {
                 $dismissed = $row->dismissed_kickoff !== null
@@ -359,10 +422,11 @@ class NotificationDao implements NotificationDaoInterface
                     'category' => 'match_soon',
                     'target_type' => 'competition',
                     'target_id' => (int) $row->id,
-                    'title' => 'Starting < 24h: ' . $row->home_team
-                        . ' vs ' . $row->away_team,
+                    'title' => $row->home_team . ' vs ' . $row->away_team,
                     'subtitle' => 'Kickoff: ' . $row->kickoff,
                     'meta' => $row->venue ?: 'Matchday',
+                    'kickoff' => (string) $row->kickoff,
+                    'venue' => (string) ($row->venue ?: 'Matchday'),
                     'is_read' => $dismissed,
                     'sort_at' => (string) $row->kickoff,
                     'url' => '/fixtures',
@@ -416,14 +480,16 @@ class NotificationDao implements NotificationDaoInterface
 
     /**
      * Fetch announcement notification items for a user.
-     *
-     * @return list<array<string, mixed>>
      */
-    public function getAnnouncementItems(int $userId): array
-    {
+    public function getAnnouncementItems(
+        int $userId,
+        string $role = 'player'
+    ): array {
         if (!Schema::hasTable('news_announcements')) {
             return [];
         }
+
+        $noticeUrl = $role === 'player' ? '/player' : '/notices';
 
         return DB::table('announcement_notifications as an')
             ->join('news_announcements as na', 'na.id', '=', 'an.announcement_id')
@@ -438,7 +504,7 @@ class NotificationDao implements NotificationDaoInterface
             ])
             ->orderByDesc('na.created_at')
             ->get()
-            ->map(function ($row) {
+            ->map(function ($row) use ($noticeUrl) {
                 return [
                     'uid' => 'notice:announcement:' . $row->announcement_id,
                     'category' => 'notice',
@@ -449,7 +515,7 @@ class NotificationDao implements NotificationDaoInterface
                     'meta' => (string) $row->created_at,
                     'is_read' => (bool) $row->is_read,
                     'sort_at' => (string) $row->created_at,
-                    'url' => '/#staffNoticesPanel',
+                    'url' => $noticeUrl,
                 ];
             })
             ->all();

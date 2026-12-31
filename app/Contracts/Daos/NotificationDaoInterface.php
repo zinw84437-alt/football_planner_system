@@ -24,7 +24,10 @@ interface NotificationDaoInterface
     /**
      * Sync deduplicated schedule alerts for upcoming fixtures and matches.
      */
-    public function syncMatchScheduleNotifications(int $userId): void;
+    public function syncMatchScheduleNotifications(
+        int $userId,
+        array $scope = []
+    ): void;
 
     /**
      * Sync deduplicated training alerts for a user.
@@ -37,36 +40,38 @@ interface NotificationDaoInterface
     public function syncAnnouncementNotifications(
         int $userId,
         string $role,
-        ?int $teamId
+        ?int $teamId,
+        ?int $competitionTeamId = null
     ): void;
 
     /**
      * Fetch match schedule notification items for a user.
-     *
-     * @return list<array<string, mixed>>
      */
-    public function getMatchScheduleItems(int $userId): array;
+    public function getMatchScheduleItems(
+        int $userId,
+        array $scope = []
+    ): array;
 
     /**
      * Fetch 24-hour starting-soon match alerts for a user.
-     *
-     * @return list<array<string, mixed>>
      */
-    public function getStartingSoonMatchItems(int $userId): array;
+    public function getStartingSoonMatchItems(
+        int $userId,
+        array $scope = []
+    ): array;
 
     /**
      * Fetch training notification items for a user.
-     *
-     * @return list<array<string, mixed>>
      */
     public function getTrainingItems(int $userId): array;
 
     /**
      * Fetch announcement notification items for a user.
-     *
-     * @return list<array<string, mixed>>
      */
-    public function getAnnouncementItems(int $userId): array;
+    public function getAnnouncementItems(
+        int $userId,
+        string $role = 'player'
+    ): array;
 
     /**
      * Fetch private Coach/Admin report notifications scoped by role.

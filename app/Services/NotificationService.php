@@ -14,6 +14,7 @@ use App\Contracts\Daos\NotificationDaoInterface;
 use App\Contracts\Services\NotificationServiceInterface;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * SystemName : Football Planner System
@@ -57,21 +58,29 @@ class NotificationService implements NotificationServiceInterface
         }
 
         $userId = (int) $user->id;
-        $teamId = $this->resolveTeamId($user);
+        $scope = $this->resolveScope($user);
 
         $this->dao->clearCompletedNotifications($userId);
-        $this->dao->syncMatchScheduleNotifications($userId);
-        $this->dao->syncTrainingNotifications($userId, $teamId);
+        $this->dao->syncMatchScheduleNotifications($userId, $scope);
+        if ($scope['include_training']) {
+            $this->dao->syncTrainingNotifications($userId, $scope['team_id']);
+        }
         $this->dao->syncAnnouncementNotifications(
             $userId,
             (string) $user->role,
-            $teamId
+            $scope['team_id'],
+            $scope['competition_team_id']
         );
 
-        $soonItems = $this->dao->getStartingSoonMatchItems($userId);
-        $schedItems = $this->dao->getMatchScheduleItems($userId);
-        $trainingItems = $this->dao->getTrainingItems($userId);
-        $noticeItems = $this->dao->getAnnouncementItems($userId);
+        $soonItems = $this->dao->getStartingSoonMatchItems($userId, $scope);
+        $schedItems = $this->dao->getMatchScheduleItems($userId, $scope);
+        $trainingItems = $scope['include_training']
+            ? $this->dao->getTrainingItems($userId)
+            : [];
+        $noticeItems = $this->dao->getAnnouncementItems(
+            $userId,
+            (string) $user->role
+        );
         $reportItems = $this->dao->getReportItems(
             $userId,
             (string) $user->role
@@ -172,25 +181,74 @@ class NotificationService implements NotificationServiceInterface
     }
 
     /**
-     * Resolve team ID scope for the user (null for Admin).
+     * Resolve Varsity and competition scope for the signed-in user.
      */
-    private function resolveTeamId(User $user): ?int
+    private function resolveScope(User $user): array
     {
         if ($user->role === 'admin') {
-            return null;
+            return [
+                'team_id' => null,
+                'competition_team_id' => null,
+                'competition_team_ids' => null,
+                'include_varsity' => true,
+                'include_competition' => true,
+                'include_training' => true,
+            ];
         }
-        if ($user->role === 'coach' && $user->coach_team_id) {
-            return (int) $user->coach_team_id;
+
+        if ($user->role === 'coach') {
+            if (!empty($user->coach_competition_team_id)) {
+                $compId = (int) $user->coach_competition_team_id;
+
+                return [
+                    'team_id' => null,
+                    'competition_team_id' => $compId,
+                    'competition_team_ids' => [$compId],
+                    'include_varsity' => false,
+                    'include_competition' => true,
+                    'include_training' => false,
+                ];
+            }
+
+            return [
+                'team_id' => (int) ($user->coach_team_id ?: 1),
+                'competition_team_id' => null,
+                'competition_team_ids' => [],
+                'include_varsity' => true,
+                'include_competition' => false,
+                'include_training' => true,
+            ];
         }
+
+        $teamId = null;
+        $compTeamIds = [];
         if ($user->player_id) {
-            $teamId = DB::table('players')
+            $playerTeamId = DB::table('players')
                 ->where('id', $user->player_id)
                 ->value('team_id');
-            if ($teamId) {
-                return (int) $teamId;
+            if ($playerTeamId) {
+                $teamId = (int) $playerTeamId;
+            }
+            if (Schema::hasTable('competition_team_players')) {
+                $compTeamIds = DB::table('competition_team_players')
+                    ->where('player_id', $user->player_id)
+                    ->pluck('competition_team_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
             }
         }
 
-        return $user->coach_team_id ? (int) $user->coach_team_id : 1;
+        if ($teamId === null && $compTeamIds === []) {
+            $teamId = 1;
+        }
+
+        return [
+            'team_id' => $teamId,
+            'competition_team_id' => $compTeamIds[0] ?? null,
+            'competition_team_ids' => $compTeamIds,
+            'include_varsity' => $teamId !== null,
+            'include_competition' => $compTeamIds !== [],
+            'include_training' => $teamId !== null,
+        ];
     }
 }
