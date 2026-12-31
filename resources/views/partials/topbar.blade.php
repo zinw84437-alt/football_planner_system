@@ -128,7 +128,7 @@
         <div class="profile-menu-wrap" data-profile-menu>
             <button type="button" class="profile-trigger">
                 <span class="profile-avatar">
-                    @if (!empty($user?->profile_image))
+                    @if (!empty($user?->profile_image) && file_exists(public_path(ltrim($user->profile_image, '/'))))
                         <img
                             src="{{ asset($user->profile_image) }}"
                             alt=""
@@ -145,7 +145,7 @@
             <div class="profile-dropdown" hidden>
                 <div class="profile-dropdown-header">
                     <span class="profile-avatar">
-                        @if (!empty($user?->profile_image))
+                        @if (!empty($user?->profile_image) && file_exists(public_path(ltrim($user->profile_image, '/'))))
                             <img
                                 src="{{ asset($user->profile_image) }}"
                                 alt=""
