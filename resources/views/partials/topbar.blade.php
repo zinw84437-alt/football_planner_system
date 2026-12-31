@@ -47,7 +47,7 @@
         @if ($isAuthMinimal)
             <button
                 type="button"
-                class="ui-lang-trigger profile-theme-toggle-btn"
+                class="auth-theme-btn profile-theme-toggle-btn"
                 aria-checked="false"
                 title="Toggle theme"
             >
