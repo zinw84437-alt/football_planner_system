@@ -46,7 +46,10 @@
             }
         })();
     </script>
-    <title>UCSH Football · Match Center</title>
+    <title
+        data-title-my="UCSH ဘောလုံးအသင်း · ပွဲစဉ်စင်တာ"
+        data-title-en="UCSH Football · Match Center"
+    >UCSH Football · Match Center</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}" />
     <link
         rel="stylesheet"
@@ -145,17 +148,15 @@
                             </span>
                             <span class="mc-badge">{{ strtoupper($spotlight['competition']) }}</span>
                         </div>
-                        <span class="mc-badge mc-badge-emerald">
-                            @if ($spotlight['status'] === 'completed')
-                                FULL TIME
-                            @elseif (!empty($spotlight['is_live']))
-                                LIVE NOW
-                            @elseif (!empty($spotlight['is_today']))
-                                Matchday Today
-                            @else
-                                Upcoming
-                            @endif
-                        </span>
+                        @if ($spotlight['status'] === 'completed')
+                            <span class="mc-badge mc-badge-emerald" data-my="ပွဲပြီးဆုံး" data-en="FULL TIME">FULL TIME</span>
+                        @elseif (!empty($spotlight['is_live']))
+                            <span class="mc-badge mc-badge-emerald" data-my="တိုက်ရိုက်" data-en="LIVE NOW">LIVE NOW</span>
+                        @elseif (!empty($spotlight['is_today']))
+                            <span class="mc-badge mc-badge-emerald" data-my="ယနေ့ပွဲစဉ်" data-en="Matchday Today">Matchday Today</span>
+                        @else
+                            <span class="mc-badge mc-badge-emerald" data-my="လာမည့်ပွဲ" data-en="Upcoming">Upcoming</span>
+                        @endif
                     </div>
 
                     <div class="mc-spotlight-center">
@@ -284,9 +285,13 @@
                             >
                                 <div class="mc-match-row-top">
                                     <span class="mc-tag">{{ $match['stage_label'] ?? 'Match' }}</span>
-                                    <span class="mc-status-badge {{ $isCompleted ? 'is-finished' : (!empty($match['is_live']) ? 'is-live' : 'is-upcoming') }}">
-                                        {{ $isCompleted ? 'Finished' : (!empty($match['is_live']) ? 'Live' : 'Upcoming') }}
-                                    </span>
+                                    @if ($isCompleted)
+                                        <span class="mc-status-badge is-finished" data-my="ပြီးဆုံး" data-en="Finished">Finished</span>
+                                    @elseif (!empty($match['is_live']))
+                                        <span class="mc-status-badge is-live" data-my="တိုက်ရိုက်" data-en="Live">Live</span>
+                                    @else
+                                        <span class="mc-status-badge is-upcoming" data-my="လာမည့်ပွဲ" data-en="Upcoming">Upcoming</span>
+                                    @endif
                                 </div>
 
                                 <div class="mc-match-row-mid">
@@ -347,15 +352,15 @@
                                 <div class="mc-group-box">
                                     <div class="mc-group-head">
                                         <strong>{{ $compTable['competition_name'] }} · {{ $group['group_name'] }}</strong>
-                                        <span class="mc-tag">Group Stage</span>
+                                        <span class="mc-tag" data-my="အုပ်စုအဆင့်" data-en="Group Stage">Group Stage</span>
                                     </div>
                                     <div class="mc-table-scroll">
                                         <table class="mc-table">
                                             <thead>
                                                 <tr>
                                                     <th>#</th>
-                                                    <th>TEAM</th>
-                                                    <th>MP</th>
+                                                    <th data-my="အသင်း" data-en="TEAM">TEAM</th>
+                                                    <th data-my="ပွဲ" data-en="MP">MP</th>
                                                     <th>W</th>
                                                     <th>D</th>
                                                     <th>L</th>
@@ -390,15 +395,15 @@
                                 <div class="mc-group-box">
                                     <div class="mc-group-head">
                                         <strong>{{ $clubName }}</strong>
-                                        <span class="mc-tag">League</span>
+                                        <span class="mc-tag" data-my="လိဂ်" data-en="League">League</span>
                                     </div>
                                     <div class="mc-table-scroll">
                                         <table class="mc-table">
                                             <thead>
                                                 <tr>
                                                     <th>#</th>
-                                                    <th>TEAM</th>
-                                                    <th>MP</th>
+                                                    <th data-my="အသင်း" data-en="TEAM">TEAM</th>
+                                                    <th data-my="ပွဲ" data-en="MP">MP</th>
                                                     <th>W</th>
                                                     <th>D</th>
                                                     <th>L</th>

@@ -38,13 +38,13 @@
                     </h2>
                     <p
                         class="fan-muted"
-                        data-my="target_audience = 'fan' ဖြင့် ပရိသတ်များထံသာ ထုတ်ပြန်မည် (Player/Coach Bell ထဲသို့ မဝင်ပါ)"
-                        data-en="Published strictly with target_audience = 'fan' (excluded from Player/Coach bells)."
+                        data-my="ပရိသတ်များမြင်ရမည့် အများပြည်သူဆိုင်ရာ ကြေညာချက်များ ထုတ်ပြန်ရန် (အတွင်းရေး Notice များနှင့် သီးခြားဖြစ်သည်)။"
+                        data-en="Publish public announcements visible on the Fan Portal (separate from internal team notices)."
                     >
-                        target_audience = 'fan' ဖြင့် ပရိသတ်များထံသာ ထုတ်ပြန်မည် (Player/Coach Bell ထဲသို့ မဝင်ပါ)
+                        ပရိသတ်များမြင်ရမည့် အများပြည်သူဆိုင်ရာ ကြေညာချက်များ ထုတ်ပြန်ရန် (အတွင်းရေး Notice များနှင့် သီးခြားဖြစ်သည်)။
                     </p>
                 </div>
-                <span class="fan-pill fan-pill-admin">audience: fan</span>
+                <span class="fan-pill fan-pill-admin" data-my="အများပြည်သူ" data-en="Public">Public</span>
             </header>
 
             <div id="fanAdminStatus" class="fan-status" hidden></div>
@@ -201,14 +201,14 @@
                     အသင်းနှင့် ပွဲစဉ်ဆိုင်ရာ အများပြည်သူ ကြေညာချက်များ
                 </p>
             </div>
-            <span class="fan-pill">Public · Fan</span>
+            <span class="fan-pill" data-my="အများပြည်သူ · ပရိသတ်" data-en="Public · Fan">Public · Fan</span>
         </header>
 
         <div id="fanNewsFeed" class="fan-news-feed">
             @forelse ($fanNewsList as $news)
                 <article class="fan-news-item">
                     <div class="fan-news-meta">
-                        <span class="fan-pill fan-pill-live">Fan News</span>
+                        <span class="fan-pill fan-pill-live" data-my="ပရိသတ်သတင်း" data-en="Fan News">Fan News</span>
                         <span class="fan-muted">{{ $news['created_at'] }}</span>
                     </div>
                     <h3>{{ $news['title'] }}</h3>
