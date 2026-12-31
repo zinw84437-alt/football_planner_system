@@ -3,7 +3,7 @@
 @section('title', 'ကစားသမား ဒိုင်ခွက် · Football Planner')
 @section('page-title', 'ကစားသမား ဒိုင်ခွက်')
 @section('page-title-my', 'ကစားသမား ဒိုင်ခွက်')
-@section('page-title-en', 'Player Dashboard & Profile')
+@section('page-title-en', 'Player Hub')
 
 @push('styles')
     <link
@@ -61,7 +61,7 @@
 
         <div class="pl-notif-strip" aria-label="Notification Badges">
             <span class="pl-notif-pill">
-                🔔 <span data-my="စုစုပေါင်း" data-en="Total">စုစုပေါင်း</span>
+                🔔 <span data-my="မဖတ်ရသေး" data-en="Unread">မဖတ်ရသေး</span>
                 <strong id="plNotifTotal">{{ $notif['total_unread'] }}</strong>
             </span>
             <span class="pl-notif-pill">
