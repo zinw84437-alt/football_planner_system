@@ -10,6 +10,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FixtureController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlayerDashboardController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SquadController;
@@ -64,6 +65,22 @@ Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
         ->name('api.squad.update');
     Route::delete('/api/squad/players/{id}', [SquadController::class, 'destroy'])
         ->name('api.squad.destroy');
+});
+
+// FP-008: Unified Notification Engine
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get(
+        '/api/notifications',
+        [NotificationController::class, 'index']
+    )->name('api.notifications.index');
+    Route::post(
+        '/api/notifications/read',
+        [NotificationController::class, 'markRead']
+    )->name('api.notifications.read');
+    Route::post(
+        '/api/notifications/read-all',
+        [NotificationController::class, 'markAllRead']
+    )->name('api.notifications.readAll');
 });
 
 // FP-006: Fixtures, Results, Match Events, Standings & Player Stats
