@@ -77,6 +77,7 @@ html {
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .mc-nav-pill:hover {
@@ -411,6 +412,7 @@ html {
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .mc-scope-btn.is-active,
@@ -715,6 +717,7 @@ html {
   padding: 0.35rem 0.7rem;
   font-size: 0.8rem;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .fan-btn-danger {

@@ -43,15 +43,32 @@ class FanPortalController extends Controller
      */
     public function home(Request $request): View|RedirectResponse
     {
-        if (!$request->user()) {
+        $user = $request->user();
+        if (!$user) {
             return redirect()->route('fans.index');
         }
+        if ($user->role === 'player') {
+            return redirect()->route('player.dashboard');
+        }
 
+        $announcements = $this->fanPortalService->getFanAnnouncements($user);
+
+        return view('welcome', [
+            'fanNews' => $announcements['fanNews'],
+            'adminAnnouncements' => $announcements['adminAnnouncements'],
+        ]);
+    }
+
+    /**
+     * Render the dedicated Admin Fan Announcements management page.
+     */
+    public function announcementsIndex(Request $request): View
+    {
         $announcements = $this->fanPortalService->getFanAnnouncements(
             $request->user()
         );
 
-        return view('welcome', [
+        return view('fans.announcements_admin', [
             'fanNews' => $announcements['fanNews'],
             'adminAnnouncements' => $announcements['adminAnnouncements'],
         ]);

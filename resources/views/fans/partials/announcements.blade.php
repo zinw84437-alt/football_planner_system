@@ -1,5 +1,5 @@
 @php
-    $isAdmin = (auth()->user()?->role ?? 'guest') === 'admin';
+    $isAdmin = empty($publicOnly) && (auth()->user()?->role ?? 'guest') === 'admin';
     $fanNewsList = $fanNews ?? ($overview['fanNews'] ?? []);
     $adminList = $adminAnnouncements ?? ($overview['adminAnnouncements'] ?? []);
 @endphp
@@ -8,14 +8,14 @@
     @push('styles')
         <link
             rel="stylesheet"
-            href="{{ asset('css/pages/fans.css') }}?v={{ filemtime(public_path('css/pages/fans.css')) }}"
+            href="{{ asset('css/pages/fans.css') }}?v={{ file_exists(public_path('css/pages/fans.css')) ? filemtime(public_path('css/pages/fans.css')) : '1' }}"
         />
     @endpush
 
     @push('scripts')
         <script
             defer
-            src="{{ asset('js/pages/fans.js') }}?v={{ filemtime(public_path('js/pages/fans.js')) }}"
+            src="{{ asset('js/pages/fans.js') }}?v={{ file_exists(public_path('js/pages/fans.js')) ? filemtime(public_path('js/pages/fans.js')) : '1' }}"
         ></script>
     @endpush
 @endif

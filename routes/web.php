@@ -77,7 +77,7 @@ Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function (
     )->name('api.fixtures.events');
 });
 
-Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
+Route::middleware(['planner.auth', 'role:admin'])->group(function () {
     Route::post('/api/fixtures', [FixtureController::class, 'store'])
         ->name('api.fixtures.store');
     Route::post(
@@ -152,6 +152,8 @@ Route::get(
 )->name('api.fans.announcements.index');
 
 Route::middleware(['planner.auth', 'role:admin'])->group(function () {
+    Route::get('/announcements', [FanPortalController::class, 'announcementsIndex'])
+        ->name('announcements.index');
     Route::post(
         '/api/fans/announcements',
         [FanPortalController::class, 'storeAnnouncement']

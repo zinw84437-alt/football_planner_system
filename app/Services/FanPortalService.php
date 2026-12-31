@@ -48,17 +48,20 @@ class FanPortalService implements FanPortalServiceInterface
 
         $liveFixtures = [];
         $results = [];
-        $now = Carbon::now();
+        $now = Carbon::now('Asia/Yangon');
 
         foreach ($allMatches as $match) {
             $match['home_abbr'] = $this->teamInitials($match['home_team']);
             $match['away_abbr'] = $this->teamInitials($match['away_team']);
+            $stage = strtolower((string) ($match['stage'] ?? 'group'));
             $match['stage_label'] = $match['group_name'] !== ''
                 ? $match['group_name']
-                : ($match['scope'] === 'varsity' ? 'Varsity' : 'Club Match');
+                : ($stage !== 'group'
+                    ? ucwords(str_replace('_', ' ', $stage))
+                    : ($match['scope'] === 'varsity' ? 'Varsity' : 'Club Match'));
 
             if ($match['status'] === 'scheduled') {
-                $kickoff = Carbon::parse($match['kickoff']);
+                $kickoff = Carbon::parse($match['kickoff'], 'Asia/Yangon');
                 $diffMinutes = $now->diffInMinutes($kickoff, false);
                 $match['is_live'] = $diffMinutes >= -120 && $diffMinutes <= 30;
                 $match['is_today'] = $kickoff->isSameDay($now);
@@ -243,9 +246,11 @@ class FanPortalService implements FanPortalServiceInterface
             }
 
             foreach ($results as $match) {
+                $stage = strtolower((string) ($match['stage'] ?? 'group'));
                 if (
                     $match['match_type'] !== 'competition_match'
                     || $match['competition_id'] !== $compId
+                    || $stage !== 'group'
                 ) {
                     continue;
                 }

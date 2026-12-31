@@ -15,6 +15,28 @@
     return meta ? meta.getAttribute("content") : "";
   }
 
+  function getLang() {
+    if ((document.documentElement.lang || "").toLowerCase() === "en") {
+      return "en";
+    }
+    return localStorage.getItem("football-planner-language") === "en"
+      ? "en"
+      : "my";
+  }
+
+  function t(en, my) {
+    return getLang() === "en" ? en : my;
+  }
+
+  function syncDynamicPlaceholders() {
+    document.querySelectorAll("[data-my-placeholder][data-en-placeholder]")
+      .forEach(function (el) {
+        el.placeholder = getLang() === "en"
+          ? el.getAttribute("data-en-placeholder")
+          : el.getAttribute("data-my-placeholder");
+      });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var fansApp = document.getElementById("fansPortalApp");
     var newsRoot = document.getElementById("fanAnnouncementsRoot");
@@ -29,10 +51,24 @@
     var activeStatus = "all";
     var searchTerm = "";
 
+    var cachedFanNews = null;
+    var cachedAdminNews = null;
+
+    syncDynamicPlaceholders();
     initNavViews();
     initMatchFilters();
     initSquadPositionFilter();
     initAdminAnnouncements();
+
+    window.addEventListener("fp:languagechange", function () {
+      syncDynamicPlaceholders();
+      if (cachedFanNews !== null) {
+        renderFanNews(cachedFanNews);
+      }
+      if (isAdmin && cachedAdminNews !== null) {
+        renderAdminAnnouncements(cachedAdminNews);
+      }
+    });
 
     function initNavViews() {
       var navBtns = document.querySelectorAll("[data-mc-view]");
@@ -269,17 +305,19 @@
         });
         var payload = await res.json();
         if (!res.ok) {
-          showAdminStatus(payload.message || "Failed to save.", true);
+          showAdminStatus(payload.message || t("Failed to save.", "သိမ်းဆည်း၍ မရပါ။"), true);
           return;
         }
         resetAnnouncementForm();
         showAdminStatus(
-          editId ? "Fan announcement updated." : "Fan announcement saved.",
+          editId
+            ? t("Fan announcement updated.", "ပရိသတ်ကြေညာချက် ပြင်ဆင်ပြီးပါပြီ။")
+            : t("Fan announcement saved.", "ပရိသတ်ကြေညာချက် သိမ်းဆည်းပြီးပါပြီ။"),
           false
         );
         await reloadAnnouncements();
       } catch (err) {
-        showAdminStatus("Network error while saving announcement.", true);
+        showAdminStatus(t("Network error while saving announcement.", "ချိတ်ဆက်မှု အမှားဖြစ်နေပါသည်။"), true);
       }
     }
 
@@ -340,9 +378,11 @@
       }
       var json = await res.json();
       var data = json.data || {};
-      renderFanNews(data.fanNews || []);
+      cachedFanNews = data.fanNews || [];
+      cachedAdminNews = data.adminAnnouncements || [];
+      renderFanNews(cachedFanNews);
       if (isAdmin) {
-        renderAdminAnnouncements(data.adminAnnouncements || []);
+        renderAdminAnnouncements(cachedAdminNews);
       }
     }
 
@@ -353,19 +393,21 @@
       }
       if (!items.length) {
         feed.innerHTML =
-          '<p class="fan-empty">No published fan news yet.</p>';
+          '<p class="fan-empty">'
+          + escapeHtml(t("No published fan news yet.", "လက်ရှိ ထုတ်ပြန်ထားသော ပရိသတ်သတင်း မရှိသေးပါ။"))
+          + "</p>";
         return;
       }
       feed.innerHTML = items.map(function (item) {
         return (
           '<article class="fan-news-item">' +
           '<div class="fan-news-meta">' +
-          '<span class="fan-pill fan-pill-live">Fan News</span>' +
+          '<span class="fan-pill fan-pill-live">' + escapeHtml(t("Fan News", "ပရိသတ်သတင်း")) + "</span>" +
           '<span class="fan-muted">' + escapeHtml(item.created_at) + "</span>" +
           "</div>" +
           "<h3>" + escapeHtml(item.title) + "</h3>" +
           "<p>" + escapeHtml(item.body) + "</p>" +
-          '<small class="fan-muted">By ' +
+          '<small class="fan-muted">' + escapeHtml(t("By", "တင်သူ -")) + " " +
           escapeHtml(item.author_name || "Admin") + "</small>" +
           "</article>"
         );
@@ -379,13 +421,19 @@
       }
       if (!items.length) {
         list.innerHTML =
-          '<p class="fan-empty">No fan announcements created yet.</p>';
+          '<p class="fan-empty">'
+          + escapeHtml(t("No fan announcements created yet.", "ပရိသတ် ကြေညာချက် မရှိသေးပါ။"))
+          + "</p>";
         return;
       }
       list.innerHTML = items.map(function (item) {
         var pubClass = item.is_published ? "fan-pill-live" : "fan-pill-draft";
-        var pubLabel = item.is_published ? "Published" : "Draft";
-        var toggleLabel = item.is_published ? "Unpublish" : "Publish";
+        var pubLabel = item.is_published
+          ? t("Published", "ထုတ်ပြန်ပြီး")
+          : t("Draft", "မူကြမ်း");
+        var toggleLabel = item.is_published
+          ? t("Unpublish", "ပြန်ပိတ်မည်")
+          : t("Publish", "ထုတ်ပြန်မည်");
         return (
           '<article class="fan-admin-item" data-id="' + item.id + '" ' +
           'data-title="' + escapeHtml(item.title) + '" ' +
@@ -393,16 +441,19 @@
           'data-published="' + (item.is_published ? "1" : "0") + '">' +
           '<div class="fan-admin-item-head">' +
           "<strong>" + escapeHtml(item.title) + "</strong>" +
-          '<span class="fan-pill ' + pubClass + '">' + pubLabel + "</span>" +
+          '<span class="fan-pill ' + pubClass + '">' + escapeHtml(pubLabel) + "</span>" +
           "</div>" +
           '<p class="fan-admin-item-body">' + escapeHtml(item.body) + "</p>" +
           '<div class="fan-admin-item-foot">' +
           '<span class="fan-muted">' + escapeHtml(item.author_name || "Admin") +
           " · " + escapeHtml(item.created_at) + "</span>" +
           '<div class="fan-btn-group">' +
-          '<button type="button" class="fan-btn-sm" data-fan-edit="' + item.id + '">Edit</button>' +
-          '<button type="button" class="fan-btn-sm" data-fan-toggle="' + item.id + '">' + toggleLabel + "</button>" +
-          '<button type="button" class="fan-btn-sm fan-btn-danger" data-fan-delete="' + item.id + '">Delete</button>' +
+          '<button type="button" class="fan-btn-sm" data-fan-edit="' + item.id + '">'
+          + escapeHtml(t("Edit", "ပြင်ရန်")) + "</button>" +
+          '<button type="button" class="fan-btn-sm" data-fan-toggle="' + item.id + '">'
+          + escapeHtml(toggleLabel) + "</button>" +
+          '<button type="button" class="fan-btn-sm fan-btn-danger" data-fan-delete="' + item.id + '">'
+          + escapeHtml(t("Delete", "ဖျက်ရန်")) + "</button>" +
           "</div>" +
           "</div>" +
           "</article>"

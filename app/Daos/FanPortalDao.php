@@ -109,6 +109,38 @@ class FanPortalDao implements FanPortalDaoInterface
             && Schema::hasTable('school_competitions')
         ) {
             $hasCompScope = Schema::hasColumn('school_competitions', 'scope');
+            $hasStage = Schema::hasColumn('competition_matches', 'stage');
+            $hasPlaceholders = Schema::hasColumn(
+                'competition_matches',
+                'home_placeholder'
+            );
+
+            $selectCols = [
+                'm.id',
+                'm.competition_id',
+                'm.group_name',
+                'm.home_team_id',
+                'm.away_team_id',
+                'ht.team_name as home_team',
+                'at.team_name as away_team',
+                'm.kickoff',
+                'm.venue',
+                'm.home_score',
+                'm.away_score',
+                'm.status',
+                'sc.name as competition_name',
+                $hasCompScope
+                    ? 'sc.scope as competition_scope'
+                    : DB::raw("'internal' as competition_scope"),
+            ];
+            if ($hasStage) {
+                $selectCols[] = 'm.stage';
+            }
+            if ($hasPlaceholders) {
+                $selectCols[] = 'm.home_placeholder';
+                $selectCols[] = 'm.away_placeholder';
+            }
+
             $compRows = DB::table('competition_matches as m')
                 ->join(
                     'school_competitions as sc',
@@ -116,49 +148,47 @@ class FanPortalDao implements FanPortalDaoInterface
                     '=',
                     'm.competition_id'
                 )
-                ->join(
+                ->leftJoin(
                     'competition_teams as ht',
                     'ht.id',
                     '=',
                     'm.home_team_id'
                 )
-                ->join(
+                ->leftJoin(
                     'competition_teams as at',
                     'at.id',
                     '=',
                     'm.away_team_id'
                 )
-                ->select([
-                    'm.id',
-                    'm.competition_id',
-                    'm.group_name',
-                    'm.home_team_id',
-                    'm.away_team_id',
-                    'ht.team_name as home_team',
-                    'at.team_name as away_team',
-                    'm.kickoff',
-                    'm.venue',
-                    'm.home_score',
-                    'm.away_score',
-                    'm.status',
-                    'sc.name as competition_name',
-                    $hasCompScope
-                        ? 'sc.scope as competition_scope'
-                        : DB::raw("'internal' as competition_scope"),
-                ])
+                ->select($selectCols)
                 ->orderBy('m.kickoff')
                 ->get();
 
             foreach ($compRows as $row) {
+                $homeName = trim((string) (
+                    $row->home_team
+                    ?? ($row->home_placeholder ?? '')
+                    ?: 'TBD'
+                ));
+                $awayName = trim((string) (
+                    $row->away_team
+                    ?? ($row->away_placeholder ?? '')
+                    ?: 'TBD'
+                ));
+                $stage = $hasStage && !empty($row->stage)
+                    ? (string) $row->stage
+                    : 'group';
+
                 $matches[] = [
                     'id' => (int) $row->id,
                     'match_type' => 'competition_match',
                     'competition_id' => (int) $row->competition_id,
                     'group_name' => (string) ($row->group_name ?? ''),
-                    'home_team_id' => (int) $row->home_team_id,
-                    'away_team_id' => (int) $row->away_team_id,
-                    'home_team' => (string) $row->home_team,
-                    'away_team' => (string) $row->away_team,
+                    'stage' => $stage,
+                    'home_team_id' => $row->home_team_id ? (int) $row->home_team_id : null,
+                    'away_team_id' => $row->away_team_id ? (int) $row->away_team_id : null,
+                    'home_team' => $homeName,
+                    'away_team' => $awayName,
                     'kickoff' => (string) $row->kickoff,
                     'competition' => (string) $row->competition_name,
                     'venue' => (string) ($row->venue ?? ''),
@@ -198,6 +228,7 @@ class FanPortalDao implements FanPortalDaoInterface
         }
 
         $players = DB::table('players')
+            ->whereNotNull('team_id')
             ->orderBy('team_id')
             ->orderByRaw(
                 "CASE lineup_role WHEN 'starter' THEN 1 "
@@ -323,8 +354,12 @@ class FanPortalDao implements FanPortalDaoInterface
                 'season' => (string) ($comp->season ?? ''),
                 'format' => (string) ($comp->format ?? 'round_robin'),
                 'scope' => (string) ($comp->scope ?? 'internal'),
-                'starts_on' => $comp->starts_on ? (string) $comp->starts_on : null,
-                'ends_on' => $comp->ends_on ? (string) $comp->ends_on : null,
+                'starts_on' => !empty($comp->starts_on)
+                    ? (string) $comp->starts_on
+                    : null,
+                'ends_on' => !empty($comp->ends_on)
+                    ? (string) $comp->ends_on
+                    : null,
                 'venue' => (string) ($comp->venue ?? ''),
                 'status' => (string) ($comp->status ?? 'planning'),
                 'notes' => (string) ($comp->notes ?? ''),

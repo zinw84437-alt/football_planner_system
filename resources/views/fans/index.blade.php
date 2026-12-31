@@ -18,6 +18,10 @@
     $knockoutMatches = array_values(array_filter(
         $allMatches,
         function (array $m) {
+            $stage = mb_strtolower((string) ($m['stage'] ?? 'group'));
+            if ($stage !== 'group' && $stage !== '') {
+                return true;
+            }
             $lbl = mb_strtolower((string) ($m['stage_label'] ?? ''));
 
             return str_contains($lbl, 'final')
@@ -46,12 +50,12 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}" />
     <link
         rel="stylesheet"
-        href="{{ asset('css/pages/fans.css') }}?v={{ filemtime(public_path('css/pages/fans.css')) }}"
+        href="{{ asset('css/pages/fans.css') }}?v={{ file_exists(public_path('css/pages/fans.css')) ? filemtime(public_path('css/pages/fans.css')) : '1' }}"
     />
     <script defer src="{{ asset('js/app.js') }}"></script>
     <script
         defer
-        src="{{ asset('js/pages/fans.js') }}?v={{ filemtime(public_path('js/pages/fans.js')) }}"
+        src="{{ asset('js/pages/fans.js') }}?v={{ file_exists(public_path('js/pages/fans.js')) ? filemtime(public_path('js/pages/fans.js')) : '1' }}"
     ></script>
 </head>
 <body class="mc-body">
@@ -294,7 +298,7 @@
                                         @if ($isCompleted)
                                             {{ $match['home_score'] ?? 0 }} - {{ $match['away_score'] ?? 0 }}
                                         @else
-                                            VS
+                                            -
                                         @endif
                                     </div>
                                     <div class="mc-side mc-side-right">
@@ -444,14 +448,23 @@
                         @if ($knockoutMatches !== [])
                             <div class="mc-ko-list">
                                 @foreach ($knockoutMatches as $ko)
+                                    @php
+                                        $koDone = ($ko['status'] ?? '') === 'completed';
+                                    @endphp
                                     <div class="mc-ko-card">
                                         <div class="mc-match-row-top">
                                             <span class="mc-tag">{{ $ko['stage_label'] }}</span>
-                                            <span class="mc-status-badge is-finished">{{ ucfirst($ko['status']) }}</span>
+                                            <span class="mc-status-badge {{ $koDone ? 'is-finished' : 'is-upcoming' }}">{{ ucfirst($ko['status']) }}</span>
                                         </div>
                                         <div class="mc-match-row-mid">
                                             <strong>{{ $ko['home_team'] }}</strong>
-                                            <span class="mc-score-pill">{{ $ko['home_score'] ?? 0 }} - {{ $ko['away_score'] ?? 0 }}</span>
+                                            <span class="mc-score-pill">
+                                                @if ($koDone)
+                                                    {{ $ko['home_score'] ?? 0 }} - {{ $ko['away_score'] ?? 0 }}
+                                                @else
+                                                    -
+                                                @endif
+                                            </span>
                                             <strong>{{ $ko['away_team'] }}</strong>
                                         </div>
                                     </div>
@@ -538,8 +551,9 @@
             <section class="mc-announcements-wrap" data-mc-section="home announcements">
                 @include('fans.partials.announcements', [
                     'fanNews' => $fanNews,
-                    'adminAnnouncements' => $adminAnnouncements,
+                    'adminAnnouncements' => [],
                     'skipAssets' => true,
+                    'publicOnly' => true,
                 ])
             </section>
         </main>
