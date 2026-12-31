@@ -9,6 +9,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  min-height: 56px;
 }
 
 .reports-header h1 {
@@ -24,7 +25,7 @@
 
 .reports-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.85rem;
 }
 
@@ -35,11 +36,13 @@
   padding: 0.9rem 1rem;
   display: grid;
   gap: 0.3rem;
+  min-height: 78px;
 }
 
 .rp-stat-label {
   font-size: 0.8rem;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .rp-stat-value {
@@ -113,7 +116,7 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
-  text-transform: capitalize;
+  white-space: nowrap;
 }
 
 .rp-status-needed {
@@ -188,6 +191,7 @@
   padding: 0.52rem 0.95rem;
   cursor: pointer;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .btn-secondary,
@@ -200,6 +204,7 @@
   background: var(--bg-card);
   color: var(--text-main);
   font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .btn-danger-sm {
@@ -271,4 +276,13 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .reports-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rp-form-row {
+    grid-template-columns: 1fr;
+  }
 }

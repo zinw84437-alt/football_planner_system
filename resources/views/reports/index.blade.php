@@ -6,11 +6,17 @@
 @section('page-title-en', 'Private Coach-to-Admin Reports')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/pages/reports.css') }}?v={{ filemtime(public_path('css/pages/reports.css')) }}" />
+    <link
+        rel="stylesheet"
+        href="{{ asset('css/pages/reports.css') }}?v={{ file_exists(public_path('css/pages/reports.css')) ? filemtime(public_path('css/pages/reports.css')) : '1' }}"
+    />
 @endpush
 
 @push('scripts')
-    <script defer src="{{ asset('js/pages/reports.js') }}?v={{ filemtime(public_path('js/pages/reports.js')) }}"></script>
+    <script
+        defer
+        src="{{ asset('js/pages/reports.js') }}?v={{ file_exists(public_path('js/pages/reports.js')) ? filemtime(public_path('js/pages/reports.js')) : '1' }}"
+    ></script>
 @endpush
 
 @section('content')
@@ -68,18 +74,18 @@
 
     <div class="reports-filters">
         <select id="rpStatusFilter" class="rp-select" aria-label="Filter by status">
-            <option value="all">All Statuses</option>
-            <option value="needed">Needed</option>
-            <option value="ordered">Ordered</option>
-            <option value="ready">Ready</option>
+            <option value="all" data-my="အခြေအနေအားလုံး" data-en="All Statuses">အခြေအနေအားလုံး</option>
+            <option value="needed" data-my="လိုအပ်ဆဲ" data-en="Needed">လိုအပ်ဆဲ</option>
+            <option value="ordered" data-my="မှာယူပြီး" data-en="Ordered">မှာယူပြီး</option>
+            <option value="ready" data-my="အဆင်သင့်ဖြစ်ပြီး" data-en="Ready">အဆင်သင့်ဖြစ်ပြီး</option>
         </select>
         <select id="rpCategoryFilter" class="rp-select" aria-label="Filter by category">
-            <option value="all">All Categories</option>
-            <option value="equipment">Equipment</option>
-            <option value="medical">Medical</option>
-            <option value="logistics">Logistics</option>
-            <option value="tactical">Tactical</option>
-            <option value="other">Other</option>
+            <option value="all" data-my="အမျိုးအစားအားလုံး" data-en="All Categories">အမျိုးအစားအားလုံး</option>
+            <option value="equipment" data-my="ပစ္စည်းကိရိယာ" data-en="Equipment">ပစ္စည်းကိရိယာ</option>
+            <option value="medical" data-my="ဆေးဘက်ဆိုင်ရာ" data-en="Medical">ဆေးဘက်ဆိုင်ရာ</option>
+            <option value="logistics" data-my="သယ်ယူ/စီစဉ်မှု" data-en="Logistics">သယ်ယူ/စီစဉ်မှု</option>
+            <option value="tactical" data-my="နည်းဗျူဟာ" data-en="Tactical">နည်းဗျူဟာ</option>
+            <option value="other" data-my="အခြား" data-en="Other">အခြား</option>
         </select>
     </div>
 
@@ -103,33 +109,44 @@
                     <label class="rp-field">
                         <span data-my="အမျိုးအစား" data-en="Category">အမျိုးအစား</span>
                         <select id="rpCategoryInput">
-                            <option value="equipment">Equipment</option>
-                            <option value="medical">Medical</option>
-                            <option value="logistics">Logistics</option>
-                            <option value="tactical">Tactical</option>
-                            <option value="other">Other</option>
+                            <option value="equipment" data-my="ပစ္စည်းကိရိယာ" data-en="Equipment">ပစ္စည်းကိရိယာ</option>
+                            <option value="medical" data-my="ဆေးဘက်ဆိုင်ရာ" data-en="Medical">ဆေးဘက်ဆိုင်ရာ</option>
+                            <option value="logistics" data-my="သယ်ယူ/စီစဉ်မှု" data-en="Logistics">သယ်ယူ/စီစဉ်မှု</option>
+                            <option value="tactical" data-my="နည်းဗျူဟာ" data-en="Tactical">နည်းဗျူဟာ</option>
+                            <option value="other" data-my="အခြား" data-en="Other">အခြား</option>
                         </select>
                     </label>
                     <label class="rp-field">
                         <span data-my="ဦးစားပေး" data-en="Priority">ဦးစားပေး</span>
                         <select id="rpPriorityInput">
-                            <option value="low">Low</option>
-                            <option value="medium" selected>Medium</option>
-                            <option value="high">High</option>
+                            <option value="low" data-my="နည်း" data-en="Low">နည်း</option>
+                            <option value="medium" data-my="အလယ်အလတ်" data-en="Medium" selected>အလယ်အလတ်</option>
+                            <option value="high" data-my="မြင့်" data-en="High">မြင့်</option>
                         </select>
                     </label>
                 </div>
                 <label class="rp-field">
                     <span data-my="အရေအတွက်" data-en="Quantity">အရေအတွက်</span>
-                    <input type="text" id="rpQtyInput" maxlength="60" placeholder="e.g., 15 match balls" />
+                    <input
+                        type="text"
+                        id="rpQtyInput"
+                        maxlength="60"
+                        placeholder="ဥပမာ - ဘောလုံး ၁၅ လုံး"
+                        data-placeholder-my="ဥပမာ - ဘောလုံး ၁၅ လုံး"
+                        data-placeholder-en="e.g., 15 match balls"
+                    />
                 </label>
                 <label class="rp-field">
                     <span data-my="အသေးစိတ် မှတ်ချက်" data-en="Notes">အသေးစိတ် မှတ်ချက်</span>
                     <textarea id="rpNotesInput" rows="3"></textarea>
                 </label>
                 <div class="rp-modal-actions">
-                    <button type="button" id="cancelRpModalBtn" class="btn-secondary">Cancel</button>
-                    <button type="submit" class="btn-primary">Submit Report</button>
+                    <button type="button" id="cancelRpModalBtn" class="btn-secondary">
+                        <span data-my="မလုပ်တော့ပါ" data-en="Cancel">မလုပ်တော့ပါ</span>
+                    </button>
+                    <button type="submit" class="btn-primary">
+                        <span data-my="တင်ပြမည်" data-en="Submit Report">တင်ပြမည်</span>
+                    </button>
                 </div>
             </form>
         </div>

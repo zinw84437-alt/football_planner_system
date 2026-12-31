@@ -23,11 +23,12 @@ class ReportDao implements ReportDaoInterface
 {
     /**
      * List all reports for Admin or reports submitted by a specific Coach.
-     *
-     * @return list<array<string, mixed>>
      */
-    public function listReports(?int $submittedByUserId = null): array
-    {
+    public function listReports(
+        ?int $submittedByUserId = null,
+        ?int $teamId = null,
+        ?int $competitionTeamId = null
+    ): array {
         $userCol = Schema::hasColumn('users', 'full_name')
             ? 'full_name'
             : 'name';
@@ -64,11 +65,21 @@ class ReportDao implements ReportDaoInterface
         if ($submittedByUserId !== null) {
             $query->where('r.requested_by', $submittedByUserId);
         }
+        if ($competitionTeamId !== null) {
+            $query->where('r.competition_team_id', $competitionTeamId);
+        } elseif ($teamId !== null) {
+            $query->where('r.team_id', $teamId);
+        }
 
         return $query->get()->map(function ($row) {
             $item = (array) $row;
             $item['id'] = (int) $item['id'];
-            $item['team_id'] = (int) ($item['team_id'] ?? 1);
+            $item['team_id'] = $item['team_id'] !== null
+                ? (int) $item['team_id']
+                : null;
+            $item['competition_team_id'] = $item['competition_team_id'] !== null
+                ? (int) $item['competition_team_id']
+                : null;
             $item['admin_seen'] = (bool) $item['admin_seen'];
             $item['coach_unread'] = (bool) $item['coach_unread'];
             $item['requested_by'] = $item['requested_by'] !== null
@@ -134,10 +145,21 @@ class ReportDao implements ReportDaoInterface
     }
 
     /**
-     * Resolve team display name for a team ID.
+     * Resolve team display name for a varsity or competition team ID.
      */
-    public function resolveTeamName(int $teamId): string
-    {
+    public function resolveTeamName(
+        int $teamId,
+        ?int $competitionTeamId = null
+    ): string {
+        if ($competitionTeamId !== null && Schema::hasTable('competition_teams')) {
+            $compName = DB::table('competition_teams')
+                ->where('id', $competitionTeamId)
+                ->value('team_name');
+            if ($compName) {
+                return (string) $compName;
+            }
+        }
+
         if (Schema::hasTable('team_profile')) {
             $name = DB::table('team_profile')
                 ->where('id', $teamId)
@@ -147,6 +169,17 @@ class ReportDao implements ReportDaoInterface
             }
         }
 
-        return 'Team #' . $teamId;
+        if (Schema::hasTable('teams')) {
+            $name = DB::table('teams')
+                ->where('id', $teamId)
+                ->value('team_name');
+            if ($name) {
+                return (string) $name;
+            }
+        }
+
+        return $competitionTeamId !== null
+            ? 'Competition Team #' . $competitionTeamId
+            : 'Team #' . $teamId;
     }
 }

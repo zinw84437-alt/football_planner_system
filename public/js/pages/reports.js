@@ -20,6 +20,19 @@
 
   let reports = [];
 
+  function getLang() {
+    if ((document.documentElement.lang || '').toLowerCase() === 'en') {
+      return 'en';
+    }
+    return localStorage.getItem('football-planner-language') === 'en'
+      ? 'en'
+      : 'my';
+  }
+
+  function t(en, my) {
+    return getLang() === 'en' ? en : my;
+  }
+
   function apiUrl(path) {
     const normalized = path.startsWith('/') ? path : '/' + path;
     return baseUrl + normalized;
@@ -31,6 +44,46 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function translateStatus(status) {
+    if (status === 'ordered') {
+      return t('Ordered', 'မှာယူပြီး');
+    }
+    if (status === 'ready') {
+      return t('Ready', 'အဆင်သင့်ဖြစ်ပြီး');
+    }
+    return t('Needed', 'လိုအပ်ဆဲ');
+  }
+
+  function translateCategory(cat) {
+    const map = {
+      equipment: t('Equipment', 'ပစ္စည်းကိရိယာ'),
+      medical: t('Medical', 'ဆေးဘက်ဆိုင်ရာ'),
+      logistics: t('Logistics', 'သယ်ယူ/စီစဉ်မှု'),
+      tactical: t('Tactical', 'နည်းဗျူဟာ'),
+      other: t('Other', 'အခြား'),
+    };
+    return map[cat] || cat;
+  }
+
+  function translatePriority(pri) {
+    if (pri === 'high') {
+      return t('High', 'မြင့်');
+    }
+    if (pri === 'low') {
+      return t('Low', 'နည်း');
+    }
+    return t('Medium', 'အလယ်အလတ်');
+  }
+
+  function syncStaticLabels() {
+    const qtyEl = document.getElementById('rpQtyInput');
+    if (qtyEl) {
+      qtyEl.placeholder = getLang() === 'en'
+        ? (qtyEl.dataset.placeholderEn || qtyEl.placeholder)
+        : (qtyEl.dataset.placeholderMy || qtyEl.placeholder);
+    }
   }
 
   function showAlert(msg) {
@@ -63,46 +116,60 @@
 
     if (!filtered.length) {
       listBox.innerHTML =
-        '<article class="rp-card"><p class="rp-meta">No private reports found.</p></article>';
+        '<article class="rp-card"><p class="rp-meta">'
+        + escapeHtml(t('No private reports found.', 'အစီရင်ခံစာ မတွေ့ပါ။'))
+        + '</p></article>';
       return;
     }
 
     listBox.innerHTML = filtered.map(function (r) {
       const statusCls = 'rp-status-' + escapeHtml(r.status || 'needed');
       const unseenBadge = !r.admin_seen
-        ? '<span class="rp-badge rp-unseen-badge">New for Admin</span>'
+        ? '<span class="rp-badge rp-unseen-badge">'
+          + escapeHtml(t('New for Admin', 'Admin မဖတ်ရသေး')) + '</span>'
         : '';
       const coachUnreadBadge = r.coach_unread
         && Number(r.requested_by) === currentUserId
-        ? '<span class="rp-badge rp-unread-badge">Unread Reply</span>'
+        ? '<span class="rp-badge rp-unread-badge">'
+          + escapeHtml(t('Unread Reply', 'ပြန်စာအသစ်')) + '</span>'
         : '';
 
       const replyBox = r.admin_reply
-        ? '<div class="rp-reply-box"><strong>Admin Reply:</strong> '
-          + escapeHtml(r.admin_reply) + '</div>'
+        ? '<div class="rp-reply-box"><strong>'
+          + escapeHtml(t('Admin Reply:', 'Admin ပြန်ကြားချက်:'))
+          + '</strong> ' + escapeHtml(r.admin_reply) + '</div>'
         : '';
 
       const adminReviewHtml = isAdmin
         ? '<form class="rp-review-form" data-review-form="' + r.id + '">'
           + '<select name="status">'
-          + '<option value="needed"' + (r.status === 'needed' ? ' selected' : '') + '>Needed</option>'
-          + '<option value="ordered"' + (r.status === 'ordered' ? ' selected' : '') + '>Ordered</option>'
-          + '<option value="ready"' + (r.status === 'ready' ? ' selected' : '') + '>Ready</option>'
+          + '<option value="needed"' + (r.status === 'needed' ? ' selected' : '') + '>'
+          + escapeHtml(t('Needed', 'လိုအပ်ဆဲ')) + '</option>'
+          + '<option value="ordered"' + (r.status === 'ordered' ? ' selected' : '') + '>'
+          + escapeHtml(t('Ordered', 'မှာယူပြီး')) + '</option>'
+          + '<option value="ready"' + (r.status === 'ready' ? ' selected' : '') + '>'
+          + escapeHtml(t('Ready', 'အဆင်သင့်ဖြစ်ပြီး')) + '</option>'
           + '</select>'
           + '<input type="text" name="admin_reply" value="'
           + escapeHtml(r.admin_reply || '')
-          + '" placeholder="Inline reply to submitting coach..." />'
-          + '<button type="submit" class="btn-sm">Update & Reply</button>'
+          + '" placeholder="' + escapeHtml(t(
+            'Inline reply to submitting coach...',
+            'တင်ပြသည့်နည်းပြထံ ပြန်ကြားစာ ရေးရန်...'
+          )) + '" />'
+          + '<button type="submit" class="btn-sm">'
+          + escapeHtml(t('Update & Reply', 'သိမ်းဆည်း/ပြန်ကြားမည်')) + '</button>'
           + '</form>'
         : '';
 
       const coachAckBtn = !isAdmin && r.coach_unread
         && Number(r.requested_by) === currentUserId
-        ? '<button type="button" class="btn-sm" data-coach-read="' + r.id + '">Mark Reply Read</button>'
+        ? '<button type="button" class="btn-sm" data-coach-read="' + r.id + '">'
+          + escapeHtml(t('Mark Reply Read', 'ပြန်စာဖတ်ပြီးမှတ်မည်')) + '</button>'
         : '';
 
       const seenBtn = isAdmin && !r.admin_seen
-        ? '<button type="button" class="btn-sm" data-admin-seen="' + r.id + '">Mark Seen</button>'
+        ? '<button type="button" class="btn-sm" data-admin-seen="' + r.id + '">'
+          + escapeHtml(t('Mark Seen', 'မြင်ပြီးမှတ်မည်')) + '</button>'
         : '';
 
       return '<article class="rp-card">'
@@ -110,19 +177,22 @@
         + '<h3>' + escapeHtml(r.title) + '</h3>'
         + '<div class="rp-badges">'
         + unseenBadge + coachUnreadBadge
-        + '<span class="rp-badge ' + statusCls + '">' + escapeHtml(r.status) + '</span>'
+        + '<span class="rp-badge ' + statusCls + '">'
+        + escapeHtml(translateStatus(r.status || 'needed')) + '</span>'
         + '</div></div>'
-        + '<p class="rp-meta">Category: ' + escapeHtml(r.category)
-        + ' • Priority: ' + escapeHtml(r.priority)
-        + (r.quantity ? ' • Qty: ' + escapeHtml(r.quantity) : '')
-        + ' • Team: ' + escapeHtml(r.team_name || '-')
-        + ' • Coach: ' + escapeHtml(r.coach_name || 'Coach') + '</p>'
+        + '<p class="rp-meta">'
+        + escapeHtml(t('Category', 'အမျိုးအစား')) + ': ' + escapeHtml(translateCategory(r.category))
+        + ' • ' + escapeHtml(t('Priority', 'ဦးစားပေး')) + ': ' + escapeHtml(translatePriority(r.priority))
+        + (r.quantity ? ' • ' + escapeHtml(t('Qty', 'အရေအတွက်')) + ': ' + escapeHtml(r.quantity) : '')
+        + ' • ' + escapeHtml(t('Team', 'အသင်း')) + ': ' + escapeHtml(r.team_name || '-')
+        + ' • ' + escapeHtml(t('Coach', 'နည်းပြ')) + ': ' + escapeHtml(r.coach_name || 'Coach') + '</p>'
         + (r.notes ? '<p class="rp-notes">' + escapeHtml(r.notes) + '</p>' : '')
         + replyBox
         + adminReviewHtml
         + '<div class="rp-card-actions">'
         + seenBtn + coachAckBtn
-        + '<button type="button" class="btn-danger-sm" data-del-report="' + r.id + '">Delete</button>'
+        + '<button type="button" class="btn-danger-sm" data-del-report="' + r.id + '">'
+        + escapeHtml(t('Delete', 'ဖျက်ရန်')) + '</button>'
         + '</div></article>';
     }).join('');
   }
@@ -135,7 +205,7 @@
       });
       const payload = await res.json();
       if (!res.ok) {
-        throw new Error(payload.message || 'Failed to load reports.');
+        throw new Error(payload.message || t('Failed to load reports.', 'အစီရင်ခံစာများ ဖတ်မရပါ။'));
       }
       reports = payload.data.reports || [];
       updateCounts(payload.data.counts || {});
@@ -151,6 +221,7 @@
 
   document.getElementById('openReportModalBtn')?.addEventListener('click', function () {
     reportForm.reset();
+    syncStaticLabels();
     modal.hidden = false;
   });
   document.getElementById('closeRpModalBtn')?.addEventListener('click', function () {
@@ -180,7 +251,7 @@
     });
     const data = await res.json();
     if (!res.ok) {
-      showAlert(data.message || 'Failed to submit report.');
+      showAlert(data.message || t('Failed to submit report.', 'တင်ပြ၍ မရပါ။'));
       return;
     }
     modal.hidden = true;
@@ -212,24 +283,24 @@
   });
 
   listBox.addEventListener('click', async function (e) {
-    const seenId = e.target.getAttribute('data-admin-seen');
-    const readId = e.target.getAttribute('data-coach-read');
-    const delId = e.target.getAttribute('data-del-report');
+    const seenBtn = e.target.closest('[data-admin-seen]');
+    const readBtn = e.target.closest('[data-coach-read]');
+    const delBtn = e.target.closest('[data-del-report]');
 
-    if (seenId && isAdmin) {
-      await fetch(apiUrl('/api/reports/' + seenId + '/seen'), {
+    if (seenBtn && isAdmin) {
+      await fetch(apiUrl('/api/reports/' + seenBtn.getAttribute('data-admin-seen') + '/seen'), {
         method: 'POST',
         headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
       });
       await loadReports();
-    } else if (readId) {
-      await fetch(apiUrl('/api/reports/' + readId + '/read'), {
+    } else if (readBtn) {
+      await fetch(apiUrl('/api/reports/' + readBtn.getAttribute('data-coach-read') + '/read'), {
         method: 'POST',
         headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
       });
       await loadReports();
-    } else if (delId) {
-      await fetch(apiUrl('/api/reports/' + delId), {
+    } else if (delBtn) {
+      await fetch(apiUrl('/api/reports/' + delBtn.getAttribute('data-del-report')), {
         method: 'DELETE',
         headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
       });
@@ -237,5 +308,11 @@
     }
   });
 
+  window.addEventListener('fp:languagechange', function () {
+    syncStaticLabels();
+    renderReports();
+  });
+
+  syncStaticLabels();
   loadReports();
 })();
