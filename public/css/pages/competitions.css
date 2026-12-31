@@ -37,7 +37,7 @@
 
 .inline-form {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+  grid-template-columns: minmax(105px, 1fr) minmax(105px, 1fr) minmax(145px, 1.2fr) auto auto;
   gap: 8px;
   margin-bottom: 12px;
   min-width: 0;
@@ -61,7 +61,15 @@
 .comp-two-col {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
   gap: 16px;
+  min-width: 0;
+}
+
+.form-row-rules {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.7fr);
+  gap: 10px;
   min-width: 0;
 }
 
@@ -242,6 +250,7 @@
   .comp-two-col,
   .form-row,
   .form-row-3,
+  .form-row-rules,
   .inline-form {
     grid-template-columns: minmax(0, 1fr);
   }

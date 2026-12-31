@@ -406,10 +406,10 @@
                                 <input id="ruleLossPts" type="number" min="0" max="10" placeholder="0" class="form-input" />
                             </div>
                         </div>
-                        <div class="form-row-3">
+                        <div class="form-row-rules">
                             <div class="form-group">
                                 <label for="ruleTieBreakers" data-my="အမှတ်တူစဉ်" data-en="Tie-Breakers">အမှတ်တူစဉ်</label>
-                                <input id="ruleTieBreakers" type="text" placeholder="GD, GF, H2H, GA, WIN, CARDS" class="form-input" />
+                                <input id="ruleTieBreakers" type="text" placeholder="GD, GF, H2H, GA" class="form-input" />
                             </div>
                             <div class="form-group">
                                 <label for="ruleYellowPts" data-my="အဝါကတ်အမှတ်" data-en="Yellow Card Pts">အဝါကတ်အမှတ်</label>

@@ -98,7 +98,7 @@
 
     var coachSel = document.getElementById("teamCoachSelect");
     if (coachSel) {
-      coachSel.innerHTML = '<option value="">-- Coach (optional) --</option>';
+      coachSel.innerHTML = '<option value="">Coach (optional)</option>';
       state.coaches.forEach(function (c) {
         var opt = document.createElement("option");
         opt.value = c.id;
@@ -371,6 +371,19 @@
     }
   }
 
+  function formatMatchLabel(val) {
+    var map = {
+      group: "Group",
+      knockout: "Knockout",
+      third_place: "3rd Place",
+      final: "Final",
+      scheduled: "Scheduled",
+      completed: "Completed",
+      cancelled: "Cancelled"
+    };
+    return map[val] || (val ? String(val).charAt(0).toUpperCase() + String(val).slice(1) : "-");
+  }
+
   function renderCompMatches() {
     var tbody = document.getElementById("compMatchesTableBody");
     if (!tbody) return;
@@ -382,14 +395,14 @@
     state.matches.forEach(function (m) {
       var tr = document.createElement("tr");
       tr.innerHTML = "<td></td><td></td><td></td><td></td><td></td>";
-      tr.children[0].textContent = (m.stage || "group") + (m.group_name ? " · " + m.group_name : "");
+      tr.children[0].textContent = formatMatchLabel(m.stage || "group") + (m.group_name ? " · " + m.group_name : "");
       var score = m.home_score !== null && m.away_score !== null
         ? " (" + m.home_score + " - " + m.away_score + ")"
         : "";
       tr.children[1].textContent = (m.home_team || "TBD") + " vs " + (m.away_team || "TBD") + score;
       tr.children[2].textContent = m.kickoff || "-";
       tr.children[3].textContent = m.venue || "-";
-      tr.children[4].textContent = m.status || "scheduled";
+      tr.children[4].textContent = formatMatchLabel(m.status || "scheduled");
       tbody.appendChild(tr);
     });
   }
