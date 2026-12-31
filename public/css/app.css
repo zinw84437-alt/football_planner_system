@@ -13,6 +13,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg-page: #06130e;
   --bg-card: #0b1d15;
   --border: #1a3829;
@@ -34,6 +35,7 @@
 }
 
 html {
+  color-scheme: light;
   scrollbar-gutter: stable;
 }
 
@@ -571,31 +573,6 @@ body {
   }
 }
 
-@media (max-width: 640px) {
-  .topbar {
-    padding: 10px 12px;
-    gap: 8px;
-  }
-
-  .topbar-actions {
-    gap: 6px;
-  }
-
-  .topbar-role-pill,
-  .profile-trigger-name {
-    display: none;
-  }
-
-  .ui-lang-trigger {
-    padding: 6px 8px;
-    min-height: 36px;
-  }
-
-  .page-content {
-    padding: 14px;
-  }
-}
-
 .sidebar-scope-switch {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -639,6 +616,48 @@ body {
   color: var(--primary);
   font-size: 12px;
   font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .topbar-left {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .topbar-menu-btn {
+    position: relative;
+    z-index: 2;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .topbar-role-pill,
+  .profile-trigger-name {
+    display: none;
+  }
+
+  .ui-lang-trigger {
+    min-width: 0;
+    padding: 6px 8px;
+    min-height: 36px;
+    font-size: 12px;
+  }
+
+  .profile-trigger {
+    padding: 3px 8px 3px 3px;
+    gap: 4px;
+  }
+
+  .page-content {
+    padding: 14px;
+  }
 }
 
 .sidebar-context-card {

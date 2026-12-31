@@ -296,7 +296,12 @@
                                 <div>{{ $sess['title'] }}</div>
                             </div>
                         @empty
-                            <span class="dash-muted" style="font-size:11px;">Rest / No session</span>
+                            <span
+                                class="dash-muted"
+                                style="font-size:11px;"
+                                data-my="နားရက် / လေ့ကျင့်ရေးမရှိ"
+                                data-en="Rest / No session"
+                            >နားရက် / လေ့ကျင့်ရေးမရှိ</span>
                         @endforelse
                     </div>
                 @endforeach
