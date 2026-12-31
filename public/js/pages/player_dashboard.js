@@ -275,19 +275,17 @@
         'X-CSRF-TOKEN': csrfToken,
       },
       body: JSON.stringify({
-        full_name: document.getElementById('plFullName').value.trim(),
-        phone: document.getElementById('plPhone').value.trim(),
+        full_name: dashboardCache?.profile?.full_name || 'Player',
         availability: document.getElementById('plAvailability').value,
         availability_note: document.getElementById('plAvailNote').value.trim(),
-        bio: document.getElementById('plBio').value.trim(),
       }),
     });
     const data = await res.json();
     if (!res.ok) {
-      showAlert(data.message || t('Could not update profile.', 'သိမ်းဆည်း၍ မရပါ။'));
+      showAlert(data.message || t('Could not update availability.', 'သိမ်းဆည်း၍ မရပါ။'));
       return;
     }
-    showSuccess(t('Profile & availability updated.', 'ကိုယ်ရေးအချက်အလက်နှင့် ကြံ့ခိုင်မှု သိမ်းဆည်းပြီးပါပြီ။'));
+    showSuccess(t('Availability updated.', 'ကစားနိုင်မှု အခြေအနေ သိမ်းဆည်းပြီးပါပြီ။'));
     await loadDashboard();
   });
 

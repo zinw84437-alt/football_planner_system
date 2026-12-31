@@ -104,28 +104,18 @@
     <div class="player-layout">
         <div class="pl-left-stack">
             <section class="pl-card">
-                <h2 data-my="ကိုယ်ရေးအချက်အလက်နှင့် ကြံ့ခိုင်မှု ပြင်ဆင်ရန်" data-en="Personal Profile & Availability">
-                    ကိုယ်ရေးအချက်အလက်နှင့် ကြံ့ခိုင်မှု ပြင်ဆင်ရန်
+                <h2 data-my="ကစားနိုင်မှု အခြေအနေ ပြင်ဆင်ရန်" data-en="Match Availability">
+                    ကစားနိုင်မှု အခြေအနေ ပြင်ဆင်ရန်
                 </h2>
                 <form id="playerProfileForm" class="pl-form">
                     <label class="pl-field">
-                        <span data-my="အမည်" data-en="Full Name">အမည်</span>
-                        <input type="text" id="plFullName" value="{{ $p['full_name'] ?? '' }}" maxlength="120" required />
+                        <span data-my="ကြံ့ခိုင်မှု အခြေအနေ" data-en="Availability">ကြံ့ခိုင်မှု အခြေအနေ</span>
+                        <select id="plAvailability">
+                            <option value="available" data-my="ကစားနိုင်သည်" data-en="Available" {{ ($p['availability'] ?? '') === 'available' ? 'selected' : '' }}>ကစားနိုင်သည်</option>
+                            <option value="injured" data-my="ဒဏ်ရာရ" data-en="Injured" {{ ($p['availability'] ?? '') === 'injured' ? 'selected' : '' }}>ဒဏ်ရာရ</option>
+                            <option value="unavailable" data-my="မကစားနိုင်ပါ" data-en="Unavailable" {{ ($p['availability'] ?? '') === 'unavailable' ? 'selected' : '' }}>မကစားနိုင်ပါ</option>
+                        </select>
                     </label>
-                    <div class="pl-form-row">
-                        <label class="pl-field">
-                            <span data-my="ဖုန်းနံပါတ်" data-en="Phone">ဖုန်းနံပါတ်</span>
-                            <input type="text" id="plPhone" value="{{ $p['phone'] ?? '' }}" maxlength="30" />
-                        </label>
-                        <label class="pl-field">
-                            <span data-my="ကြံ့ခိုင်မှု အခြေအနေ" data-en="Availability">ကြံ့ခိုင်မှု အခြေအနေ</span>
-                            <select id="plAvailability">
-                                <option value="available" data-my="ကစားနိုင်သည်" data-en="Available" {{ ($p['availability'] ?? '') === 'available' ? 'selected' : '' }}>ကစားနိုင်သည်</option>
-                                <option value="injured" data-my="ဒဏ်ရာရ" data-en="Injured" {{ ($p['availability'] ?? '') === 'injured' ? 'selected' : '' }}>ဒဏ်ရာရ</option>
-                                <option value="unavailable" data-my="မကစားနိုင်ပါ" data-en="Unavailable" {{ ($p['availability'] ?? '') === 'unavailable' ? 'selected' : '' }}>မကစားနိုင်ပါ</option>
-                            </select>
-                        </label>
-                    </div>
                     <label class="pl-field">
                         <span data-my="ကြံ့ခိုင်မှု မှတ်ချက်" data-en="Availability Note">ကြံ့ခိုင်မှု မှတ်ချက်</span>
                         <input
@@ -138,12 +128,8 @@
                             data-placeholder-en="e.g., Ready for full match"
                         />
                     </label>
-                    <label class="pl-field">
-                        <span data-my="ကိုယ်ရေးအကျဉ်း" data-en="Bio">ကိုယ်ရေးအကျဉ်း</span>
-                        <textarea id="plBio" rows="3" maxlength="500">{{ $p['bio'] ?? '' }}</textarea>
-                    </label>
                     <div class="pl-form-actions">
-                        <button type="submit" class="btn-primary" data-my="သိမ်းဆည်းမည်" data-en="Save Profile">
+                        <button type="submit" class="btn-primary" data-my="သိမ်းဆည်းမည်" data-en="Save Availability">
                             သိမ်းဆည်းမည်
                         </button>
                     </div>
