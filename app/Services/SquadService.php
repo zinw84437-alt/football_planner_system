@@ -47,8 +47,14 @@ class SquadService implements SquadServiceInterface
         if ($user && $user->role === 'player') {
             $playerId = (int) ($user->player_id ?? 0);
             if ($playerId <= 0) {
-                $teamId = 0;
-                $players = [];
+                $fallbackTeamId = (int) ($user->coach_team_id ?? 0);
+                if ($fallbackTeamId > 0) {
+                    $teamId = $fallbackTeamId;
+                    $players = $this->squadDao->listPlayersByTeam($teamId);
+                } else {
+                    $teamId = 0;
+                    $players = [];
+                }
             } else {
                 $selfPlayer = $this->squadDao->findPlayer($playerId);
                 if ($selfPlayer && !empty($selfPlayer['team_id'])) {

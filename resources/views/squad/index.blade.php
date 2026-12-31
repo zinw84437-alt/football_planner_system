@@ -33,9 +33,15 @@
 >
     <header class="squad-header">
         <div>
-            <h1 data-my="နည်းပြ အသင်းလူစာရင်းနှင့် ပွဲထွက်စာရင်း" data-en="Coach Squad & Lineup Management">
-                နည်းပြ အသင်းလူစာရင်းနှင့် ပွဲထွက်စာရင်း
-            </h1>
+            @if ($canManage)
+                <h1 data-my="နည်းပြ အသင်းလူစာရင်းနှင့် ပွဲထွက်စာရင်း" data-en="Coach Squad & Lineup Management">
+                    နည်းပြ အသင်းလူစာရင်းနှင့် ပွဲထွက်စာရင်း
+                </h1>
+            @else
+                <h1 data-my="အသင်းလူစာရင်းနှင့် ပွဲထွက်စာရင်း" data-en="Team Squad & Lineup">
+                    အသင်းလူစာရင်းနှင့် ပွဲထွက်စာရင်း
+                </h1>
+            @endif
             <p class="squad-subtitle">
                 @if (($overview['teamId'] ?? 0) > 0)
                     <span data-my="အသင်းအမှတ် -" data-en="Team Scope #">အသင်းအမှတ် -</span>

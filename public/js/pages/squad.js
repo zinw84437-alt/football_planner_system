@@ -63,7 +63,9 @@
 
   function formatLineupLabel(role) {
     if (!isBurmese()) {
-      return role || 'reserve';
+      if (role === 'starter') return 'Starter';
+      if (role === 'bench') return 'Bench';
+      return 'Reserve';
     }
     if (role === 'starter') return 'ပွဲထွက်';
     if (role === 'bench') return 'အရန်ခုံ';
@@ -72,7 +74,9 @@
 
   function formatAvailLabel(status) {
     if (!isBurmese()) {
-      return status || 'available';
+      if (status === 'injured') return 'Injured';
+      if (status === 'unavailable') return 'Unavailable';
+      return 'Available';
     }
     if (status === 'injured') return 'ဒဏ်ရာရ';
     if (status === 'unavailable') return 'မကစားနိုင်';
@@ -319,6 +323,14 @@
       } catch (error) {
         showAlert(error.message);
       }
+    });
+  }
+
+  window.addEventListener('fp:languagechange', renderPlayers);
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(renderPlayers).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang'],
     });
   }
 
