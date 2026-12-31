@@ -125,11 +125,11 @@
                 <span aria-hidden="true">📋</span>
                 <span class="sidebar-link-label" data-my="အစီရင်ခံစာ" data-en="Reports">အစီရင်ခံစာ</span>
             </a>
-            <a href="{{ Route::has('admin.users') ? route('admin.users') : '#accounts' }}" data-sidebar-scope="internal" class="sidebar-link {{ request()->routeIs('admin.users') ? 'is-active' : '' }}">
+            <a href="{{ Route::has('admin.users') ? route('admin.users') : '#accounts' }}" class="sidebar-link {{ request()->routeIs('admin.users') ? 'is-active' : '' }}">
                 <span aria-hidden="true">♧</span>
                 <span class="sidebar-link-label" data-my="အကောင့်စီမံခန့်ခွဲမှု" data-en="Accounts">အကောင့်စီမံခန့်ခွဲမှု</span>
             </a>
-            <a href="{{ Route::has('announcements.admin') ? route('announcements.admin') : '#announcements' }}" class="sidebar-link {{ request()->routeIs('announcements.admin') ? 'is-active' : '' }}">
+            <a href="{{ Route::has('announcements.index') ? route('announcements.index') : '#announcements' }}" class="sidebar-link {{ request()->routeIs('announcements.index') ? 'is-active' : '' }}">
                 <span aria-hidden="true">📢</span>
                 <span class="sidebar-link-label" data-my="ကြေညာချက်များ" data-en="Announcements">ကြေညာချက်များ</span>
             </a>
@@ -235,7 +235,7 @@
                 <span aria-hidden="true">◉</span>
                 <span class="sidebar-link-label" data-my="လေ့ကျင့်ရေး" data-en="Training">လေ့ကျင့်ရေး</span>
             </a>
-            <a href="{{ route('fixtures.index') }}#standings" class="sidebar-link">
+            <a href="{{ Route::has('league.index') ? route('league.index') : route('fixtures.index') }}" class="sidebar-link {{ request()->routeIs('league.index') ? 'is-active' : '' }}">
                 <span aria-hidden="true">♛</span>
                 <span class="sidebar-link-label" data-my="အမှတ်ပေးဇယား" data-en="League Table">အမှတ်ပေးဇယား</span>
             </a>

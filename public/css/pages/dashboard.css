@@ -1,6 +1,12 @@
 .dash-page {
   display: grid;
   gap: 1.15rem;
+  min-width: 0;
+}
+
+.dash-page > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .dash-hero {
@@ -138,6 +144,8 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1.1rem;
+  min-width: 0;
+  max-width: 100%;
   box-shadow: var(--shadow);
 }
 
@@ -217,12 +225,12 @@
 
   .dash-hero,
   .dash-two-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 600px) {
   .dash-kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

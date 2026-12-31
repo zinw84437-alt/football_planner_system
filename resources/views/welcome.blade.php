@@ -6,7 +6,10 @@
 @section('page-title-en', 'Overview')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/pages/dashboard.css') }}?v={{ filemtime(public_path('css/pages/dashboard.css')) }}" />
+    <link
+        rel="stylesheet"
+        href="{{ asset('css/pages/dashboard.css') }}?v={{ file_exists(public_path('css/pages/dashboard.css')) ? filemtime(public_path('css/pages/dashboard.css')) : '1' }}"
+    />
 @endpush
 
 @section('content')
@@ -15,6 +18,9 @@
     $role = $user?->role ?? 'guest';
     $userName = $user?->full_name ?? $user?->name ?? 'Member';
     $roleTitle = $role === 'admin' ? 'Administrator' : ucfirst($role);
+    if (empty($overview) && app()->bound(\App\Contracts\Services\FanPortalServiceInterface::class)) {
+        $overview = app(\App\Contracts\Services\FanPortalServiceInterface::class)->getPortalOverview($user);
+    }
 
     $club = $overview['club'] ?? [];
     $clubName = $club['team_name'] ?? 'UCSH Football';
@@ -48,12 +54,17 @@
     <section class="dash-hero">
         <div class="dash-hero-left">
             <span class="dash-hero-eyebrow">{{ $clubName }} · {{ $club['season'] ?? '2026/27' }}</span>
-            <h2>Welcome, {{ $userName }} • {{ $roleTitle }}</h2>
-            <p
-                data-my="ကျောင်းတွင်းပြိုင်ပွဲ ပွဲစဉ်များ၊ ပါဝင်သောအသင်းများနှင့် အမှတ်ပေးဇယားများကို တစ်နေရာတည်းမှ စီမံကြည့်ရှုနိုင်ပါသည်။"
-                data-en="Track school tournament fixtures, participating teams, and standings from one view."
+            <h2
+                data-my="မင်္ဂလာပါ {{ $userName }} • {{ $roleTitle }}"
+                data-en="Welcome, {{ $userName }} • {{ $roleTitle }}"
             >
-                ကျောင်းတွင်းပြိုင်ပွဲ ပွဲစဉ်များ၊ ပါဝင်သောအသင်းများနှင့် အမှတ်ပေးဇယားများကို တစ်နေရာတည်းမှ စီမံကြည့်ရှုနိုင်ပါသည်။
+                မင်္ဂလာပါ {{ $userName }} • {{ $roleTitle }}
+            </h2>
+            <p
+                data-my="ပွဲစဉ်ဇယားများ၊ အသင်းအချက်အလက်များနှင့် အမှတ်ပေးဇယားများကို တစ်နေရာတည်းမှ စီမံကြည့်ရှုနိုင်ပါသည်။"
+                data-en="Track match fixtures, team rosters, and standings from one overview."
+            >
+                ပွဲစဉ်ဇယားများ၊ အသင်းအချက်အလက်များနှင့် အမှတ်ပေးဇယားများကို တစ်နေရာတည်းမှ စီမံကြည့်ရှုနိုင်ပါသည်။
             </p>
         </div>
 
@@ -82,7 +93,13 @@
                 ပြိုင်ပွဲဝင်အသင်း စုစုပေါင်း
             </span>
             <strong class="dash-kpi-value">{{ $totalInternalTeams }}</strong>
-            <span class="dash-kpi-sub">{{ count($tournaments) }} tournament(s)</span>
+            <span
+                class="dash-kpi-sub"
+                data-my="ပြိုင်ပွဲ {{ count($tournaments) }} ခု"
+                data-en="{{ count($tournaments) }} tournament(s)"
+            >
+                ပြိုင်ပွဲ {{ count($tournaments) }} ခု
+            </span>
         </article>
 
         <article class="dash-kpi-card is-blue">
@@ -90,7 +107,13 @@
                 ကစားပြီးပွဲစဉ်
             </span>
             <strong class="dash-kpi-value">{{ count($results) }}</strong>
-            <span class="dash-kpi-sub">{{ count($liveFixtures) }} upcoming · {{ count($liveFixtures) + count($results) }} total</span>
+            <span
+                class="dash-kpi-sub"
+                data-my="လာမည့် {{ count($liveFixtures) }} · စုစုပေါင်း {{ count($liveFixtures) + count($results) }}"
+                data-en="{{ count($liveFixtures) }} upcoming · {{ count($liveFixtures) + count($results) }} total"
+            >
+                လာမည့် {{ count($liveFixtures) }} · စုစုပေါင်း {{ count($liveFixtures) + count($results) }}
+            </span>
         </article>
 
         <article class="dash-kpi-card is-blue">
@@ -98,8 +121,12 @@
                 ဦးဆောင်နေသောအသင်း
             </span>
             <strong class="dash-kpi-value">{{ $leaderRow['team_name'] ?? '-' }}</strong>
-            <span class="dash-kpi-sub">
-                {{ $leaderRow ? ('#1 Leading · ' . $leaderRow['pts'] . ' pts') : 'No standings yet' }}
+            <span
+                class="dash-kpi-sub"
+                data-my="{{ $leaderRow ? ('#1 ဦးဆောင် · ' . $leaderRow['pts'] . ' မှတ်') : 'အမှတ်ပေးဇယား မရှိသေးပါ' }}"
+                data-en="{{ $leaderRow ? ('#1 Leading · ' . $leaderRow['pts'] . ' pts') : 'No standings yet' }}"
+            >
+                {{ $leaderRow ? ('#1 ဦးဆောင် · ' . $leaderRow['pts'] . ' မှတ်') : 'အမှတ်ပေးဇယား မရှိသေးပါ' }}
             </span>
         </article>
 
@@ -110,7 +137,15 @@
             <strong class="dash-kpi-value">
                 {{ $spotlight ? ($spotlight['home_team'] . ' vs ' . $spotlight['away_team']) : '-' }}
             </strong>
-            <span class="dash-kpi-sub">{{ $spotlight['kickoff'] ?? 'No upcoming match' }}</span>
+            <span
+                class="dash-kpi-sub"
+                @if (!$spotlight)
+                    data-my="လာမည့်ပွဲစဉ် မရှိသေးပါ"
+                    data-en="No upcoming match"
+                @endif
+            >
+                {{ $spotlight['kickoff'] ?? 'လာမည့်ပွဲစဉ် မရှိသေးပါ' }}
+            </span>
         </article>
     </div>
 
@@ -129,9 +164,9 @@
                 <table class="dash-table">
                     <thead>
                         <tr>
-                            <th>MATCHUP</th>
-                            <th>DATE / VENUE</th>
-                            <th>STATUS</th>
+                            <th data-my="ပွဲစဉ်" data-en="MATCHUP">ပွဲစဉ်</th>
+                            <th data-my="အချိန် / ကွင်း" data-en="DATE / VENUE">အချိန် / ကွင်း</th>
+                            <th data-my="အခြေအနေ" data-en="STATUS">အခြေအနေ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -152,14 +187,20 @@
                                     <div class="dash-muted">{{ $m['venue'] ?: '-' }}</div>
                                 </td>
                                 <td>
-                                    <span class="dash-pill {{ $done ? '' : 'is-scheduled' }}">
-                                        {{ $done ? 'Completed' : 'Scheduled' }}
+                                    <span
+                                        class="dash-pill {{ $done ? '' : 'is-scheduled' }}"
+                                        data-my="{{ $done ? 'ပြီးဆုံး' : 'စီစဉ်ထား' }}"
+                                        data-en="{{ $done ? 'Completed' : 'Scheduled' }}"
+                                    >
+                                        {{ $done ? 'ပြီးဆုံး' : 'စီစဉ်ထား' }}
                                     </span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="3" class="dash-muted">No fixtures recorded yet.</td>
+                                <td colspan="3" class="dash-muted" data-my="ပွဲစဉ်မှတ်တမ်း မရှိသေးပါ။" data-en="No fixtures recorded yet.">
+                                    ပွဲစဉ်မှတ်တမ်း မရှိသေးပါ။
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -172,7 +213,7 @@
                 <h3 data-my="အမှတ်ပေးဇယား အနှစ်ချုပ်" data-en="{{ $snapshotTitle }}">
                     အမှတ်ပေးဇယား အနှစ်ချုပ်
                 </h3>
-                <a href="{{ route('fixtures.index') }}#standings" class="dash-view-link" data-my="ဇယားအပြည့် →" data-en="Full table →">
+                <a href="{{ Route::has('league.index') ? route('league.index') : route('fixtures.index') }}" class="dash-view-link" data-my="ဇယားအပြည့် →" data-en="Full table →">
                     ဇယားအပြည့် →
                 </a>
             </header>
@@ -183,7 +224,7 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>TEAM</th>
+                                <th data-my="အသင်း" data-en="TEAM">အသင်း</th>
                                 <th>P</th>
                                 <th>W</th>
                                 <th>D</th>
@@ -209,7 +250,9 @@
                     </table>
                 </div>
             @else
-                <p class="dash-muted">No standings data recorded yet.</p>
+                <p class="dash-muted" data-my="အမှတ်ပေးဇယား ဒေတာ မရှိသေးပါ။" data-en="No standings data recorded yet.">
+                    အမှတ်ပေးဇယား ဒေတာ မရှိသေးပါ။
+                </p>
             @endif
         </section>
     </div>
