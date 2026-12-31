@@ -89,7 +89,7 @@
     </section>
 
     @if ($canManage)
-        <div id="singleMatchModal" class="fx-modal" hidden>
+        <div id="singleMatchModal" class="fx-modal" role="dialog" aria-modal="true" hidden>
             <div class="fx-modal-card">
                 <header class="fx-modal-header">
                     <h2 data-my="Varsity ပွဲစဉ်အသစ် ထည့်ရန်" data-en="Add Varsity Fixture">
@@ -134,7 +134,7 @@
             </div>
         </div>
 
-        <div id="resultModal" class="fx-modal" hidden>
+        <div id="resultModal" class="fx-modal" role="dialog" aria-modal="true" hidden>
             <div class="fx-modal-card">
                 <header class="fx-modal-header">
                     <h2 id="resultModalTitle">Update Result</h2>
@@ -193,7 +193,7 @@
         </div>
     @endif
 
-    <div id="eventsModal" class="fx-modal" hidden>
+    <div id="eventsModal" class="fx-modal" role="dialog" aria-modal="true" hidden>
         <div class="fx-modal-card fx-modal-wide">
             <header class="fx-modal-header">
                 <h2 id="eventsModalTitle">Match Events (Goals, Cards, Injuries)</h2>

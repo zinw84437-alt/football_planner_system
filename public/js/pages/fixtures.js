@@ -429,10 +429,11 @@
     });
     (events.cards || []).forEach(function (c) {
       const icon = c.card_type === 'red' ? '🟥' : '🟨';
+      const cardLabel = c.card_type === 'red' ? 'Red Card' : 'Yellow Card';
       items.push({
         type: 'card',
         id: c.id,
-        text: c.minute + "' " + icon + ' ' + c.card_type + ': ' + c.player_name,
+        text: c.minute + "' " + icon + ' ' + cardLabel + ': ' + c.player_name,
       });
     });
     (events.injuries || []).forEach(function (i) {
@@ -678,6 +679,22 @@
           await loadOverview();
         }
       });
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') {
+      return;
+    }
+    document.querySelectorAll('.fx-modal:not([hidden])').forEach(function (modal) {
+      closeModal(modal.id);
+    });
+  });
+
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(renderGroupedMatches).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang'],
+    });
   }
 
   loadOverview();
