@@ -8,9 +8,12 @@
  * @author   Football Planner Team
  */
 
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClubSettingsController;
 use App\Http\Controllers\FixtureController;
 use App\Http\Controllers\PlayerDashboardController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SquadController;
 use Illuminate\Support\Facades\Route;
@@ -35,12 +38,42 @@ Route::middleware(['planner.auth', 'role:admin'])->group(function () {
     Route::get('/api/rbac/admin-only', function () {
         return response()->json(['area' => 'admin']);
     })->name('rbac.admin');
+
+    // Admin User Management (Module 4)
+    Route::get('/admin/users', [AdminUserController::class, 'index'])
+        ->name('admin.users');
+    Route::get('/api/admin/users', [AdminUserController::class, 'list'])
+        ->name('api.admin.users.list');
+    Route::post('/api/admin/users', [AdminUserController::class, 'store'])
+        ->name('api.admin.users.store');
+    Route::put('/api/admin/users/{id}', [AdminUserController::class, 'update'])
+        ->name('api.admin.users.update');
+    Route::patch(
+        '/api/admin/users/{id}/status',
+        [AdminUserController::class, 'toggleStatus']
+    )->name('api.admin.users.status');
+    Route::delete(
+        '/api/admin/users/{id}',
+        [AdminUserController::class, 'destroy']
+    )->name('api.admin.users.destroy');
 });
 
 Route::middleware(['planner.auth', 'role:admin,coach'])->group(function () {
     Route::get('/api/rbac/coach-area', function () {
         return response()->json(['area' => 'coach']);
     })->name('rbac.coach');
+
+    // Club Settings & Team Profile (Module 4)
+    Route::get('/settings', [ClubSettingsController::class, 'index'])
+        ->name('settings.index');
+    Route::get('/api/club-settings', [ClubSettingsController::class, 'show'])
+        ->name('api.settings.show');
+    Route::put('/api/club-settings', [ClubSettingsController::class, 'update'])
+        ->name('api.settings.update');
+    Route::post(
+        '/api/club-settings/logo',
+        [ClubSettingsController::class, 'uploadLogo']
+    )->name('api.settings.logo');
 });
 
 Route::middleware(['planner.auth', 'role:player'])->group(function () {
@@ -140,4 +173,18 @@ Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function (
         '/api/player/notices/{id}/acknowledge',
         [PlayerDashboardController::class, 'acknowledgeNotice']
     )->name('api.player.notices.acknowledge');
+});
+
+// Account Profile Editor (Admin, Coach & Player)
+Route::middleware(['planner.auth', 'role:admin,coach,player'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'index'])
+        ->name('profile.index');
+    Route::get('/api/profile', [ProfileController::class, 'show'])
+        ->name('api.profile.show');
+    Route::put('/api/profile', [ProfileController::class, 'update'])
+        ->name('api.profile.update');
+    Route::post(
+        '/api/profile/avatar',
+        [ProfileController::class, 'uploadAvatar']
+    )->name('api.profile.avatar');
 });
