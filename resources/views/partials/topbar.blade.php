@@ -1,20 +1,34 @@
 @php
     $user = auth()->user();
+    $isAuthMinimal = trim($__env->yieldContent('auth-minimal')) === '1';
     $displayName = $user?->full_name ?? $user?->name ?? 'Guest User';
     $displayEmail = $user?->email ?? ' ';
     $displayRole = ucfirst($user?->role ?? 'Member');
+    $roleEn = $user?->role === 'admin' ? 'Administrator' : $displayRole;
+    $roleMy = match ($user?->role) {
+        'admin' => 'စီမံခန့်ခွဲသူ',
+        'coach' => 'နည်းပြ',
+        'player' => 'ကစားသမား',
+        default => $displayRole,
+    };
     $initials = mb_strtoupper(mb_substr(trim($displayName), 0, 2));
 @endphp
 
 <header class="topbar">
     <div class="topbar-left">
-        <button id="sidebarToggleBtn" type="button" class="topbar-menu-btn">
-            ☰
-        </button>
+        @if (!$isAuthMinimal)
+            <button id="sidebarToggleBtn" type="button" class="topbar-menu-btn">
+                ☰
+            </button>
+        @endif
 
         <div class="topbar-title-group">
             <span class="topbar-breadcrumb">
-                UCSH Football / @yield('page-title-en', 'Overview')
+                <span data-my="UCSH ဘောလုံးအသင်း" data-en="UCSH Football">UCSH Football</span>
+                /
+                <span data-my="@yield('page-title-my', 'ပင်မစာမျက်နှာ')" data-en="@yield('page-title-en', 'Overview')">
+                    @yield('page-title-en', 'Overview')
+                </span>
             </span>
             <h1
                 class="topbar-title"
@@ -30,6 +44,18 @@
     </div>
 
     <div class="topbar-actions">
+        @if ($isAuthMinimal)
+            <button
+                type="button"
+                class="ui-lang-trigger profile-theme-toggle-btn"
+                aria-checked="false"
+                title="Toggle theme"
+            >
+                <span aria-hidden="true">◐</span>
+                <span class="profile-item-label" data-my="အလင်းစနစ်" data-en="Light Mode">အလင်းစနစ်</span>
+            </button>
+        @endif
+
         <div class="ui-lang-dropdown" data-lang-dropdown>
             <button type="button" class="ui-lang-trigger">
                 <span>🌐</span>
@@ -120,11 +146,12 @@
                 </div>
             </div>
 
-            <span class="topbar-role-pill">
-                {{ $user?->role === 'admin' ? 'Administrator' : $displayRole }}
+            <span class="topbar-role-pill" data-my="{{ $roleMy }}" data-en="{{ $roleEn }}">
+                {{ $roleEn }}
             </span>
         @endauth
 
+        @if (!$isAuthMinimal)
         <div class="profile-menu-wrap" data-profile-menu>
             <button type="button" class="profile-trigger">
                 <span class="profile-avatar">
@@ -249,6 +276,7 @@
                 </div>
             </div>
         </div>
+        @endif
     </div>
 </header>
 
