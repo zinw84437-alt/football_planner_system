@@ -33,8 +33,6 @@ class UpdateAccountProfileRequest extends FormRequest
     {
         return [
             'full_name' => 'required|string|max:120',
-            'email' => 'required|email|max:190',
-            'phone' => 'nullable|string|max:30',
             'bio' => 'nullable|string|max:500',
             'new_password' => 'nullable|string|min:6|max:100',
         ];

@@ -60,20 +60,10 @@ class ProfileService implements ProfileServiceInterface
         }
 
         $userId = (int) $user->id;
-        $email = trim((string) $payload['email']);
-
-        if ($this->dao->emailExistsForOther($email, $userId)) {
-            throw new InvalidArgumentException(
-                'This email is already in use by another account.'
-            );
-        }
-
         $newPassword = trim((string) ($payload['new_password'] ?? ''));
 
         $this->dao->updateUserProfile($userId, [
             'full_name' => trim((string) $payload['full_name']),
-            'email' => $email,
-            'phone' => trim((string) ($payload['phone'] ?? '')),
             'bio' => trim((string) ($payload['bio'] ?? '')),
             'hashed_password' => $newPassword !== ''
                 ? Hash::make($newPassword)

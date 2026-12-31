@@ -41,8 +41,6 @@
     const newPass = document.getElementById('pfNewPassword').value;
     const body = {
       full_name: document.getElementById('pfFullName').value.trim(),
-      email: document.getElementById('pfEmail').value.trim(),
-      phone: document.getElementById('pfPhone').value.trim(),
       bio: document.getElementById('pfBio').value.trim(),
     };
     if (newPass) {

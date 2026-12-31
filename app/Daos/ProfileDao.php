@@ -67,8 +67,6 @@ class ProfileDao implements ProfileDaoInterface
     {
         DB::transaction(function () use ($userId, $data) {
             $update = [
-                'email' => $data['email'],
-                'phone' => $data['phone'],
                 'bio' => $data['bio'],
             ];
 

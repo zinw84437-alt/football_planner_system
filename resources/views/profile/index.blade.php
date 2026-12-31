@@ -69,16 +69,6 @@
                         <input type="text" id="pfFullName" value="{{ $profile['full_name'] ?? '' }}" maxlength="120" required />
                     </label>
                     <label class="pf-field">
-                        <span data-my="Email လိပ်စာ" data-en="Email Address">Email လိပ်စာ</span>
-                        <input type="email" id="pfEmail" value="{{ $profile['email'] ?? '' }}" maxlength="190" required />
-                    </label>
-                </div>
-                <div class="pf-row">
-                    <label class="pf-field">
-                        <span data-my="ဖုန်းနံပါတ်" data-en="Phone Number">ဖုန်းနံပါတ်</span>
-                        <input type="text" id="pfPhone" value="{{ $profile['phone'] ?? '' }}" maxlength="30" placeholder="09xxxxxxxxx" />
-                    </label>
-                    <label class="pf-field">
                         <span data-my="စကားဝှက်အသစ် (ပြောင်းလိုမှထည့်ပါ)" data-en="New Password (optional)">
                             စကားဝှက်အသစ် (ပြောင်းလိုမှထည့်ပါ)
                         </span>
