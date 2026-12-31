@@ -358,9 +358,14 @@ html {
   align-items: start;
 }
 
+.mc-grid > * {
+  min-width: 0;
+}
+
 .mc-right-stack {
   display: grid;
   gap: 1.15rem;
+  min-width: 0;
 }
 
 .mc-card {
@@ -369,6 +374,8 @@ html {
   border-radius: 14px;
   padding: 1.15rem;
   box-shadow: var(--shadow);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mc-card-head {
@@ -395,6 +402,8 @@ html {
 
 .mc-scope-switch {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 0.2rem;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -442,7 +451,9 @@ html {
 }
 
 .mc-search-input {
-  min-width: 250px;
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 100%;
   padding: 0.42rem 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -464,6 +475,8 @@ html {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.8rem 0.95rem;
+  min-width: 0;
+  max-width: 100%;
   transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
 }
 
@@ -475,6 +488,7 @@ html {
 .mc-group-head,
 .mc-match-row-foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
@@ -743,6 +757,12 @@ html {
     grid-template-columns: 1fr;
   }
 
+  .mc-spotlight {
+    height: auto;
+    min-height: 220px;
+    gap: 0.65rem;
+  }
+
   .mc-spotlight-center {
     grid-template-columns: 1fr;
     text-align: center;
@@ -750,6 +770,30 @@ html {
 
   .mc-spotlight-team,
   .mc-spotlight-team-right {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .mc-navbar,
+  .mc-main {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
+  .mc-card {
+    padding: 0.9rem;
+  }
+
+  .mc-match-row-mid {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .mc-side,
+  .mc-side-right {
     justify-content: center;
     text-align: center;
   }
