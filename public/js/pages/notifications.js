@@ -59,25 +59,39 @@
 
   function updateBadges() {
     const b = feedState.badges || {};
+    const items = feedState.items || [];
     const total = Number(b.total_unread || 0);
     bellBadge.textContent = total > 99 ? '99+' : String(total);
     bellBadge.hidden = total <= 0;
+
+    const matchCount = items.filter(function (i) {
+      return i.category === 'match_soon' || i.category === 'match_schedule';
+    }).length;
+    const trainingCount = items.filter(function (i) {
+      return i.category === 'training';
+    }).length;
+    const noticeCount = items.filter(function (i) {
+      return i.category === 'notice';
+    }).length;
+    const reportCount = items.filter(function (i) {
+      return i.category === 'report';
+    }).length;
 
     const matchEl = document.getElementById('notifBadgeMatch');
     const trEl = document.getElementById('notifBadgeTraining');
     const noticeEl = document.getElementById('notifBadgeNotice');
     const reportEl = document.getElementById('notifBadgeReport');
     if (matchEl) {
-      matchEl.textContent = '(' + (b.match_unread || 0) + ')';
+      matchEl.textContent = '(' + matchCount + ')';
     }
     if (trEl) {
-      trEl.textContent = '(' + (b.training_unread || 0) + ')';
+      trEl.textContent = '(' + trainingCount + ')';
     }
     if (noticeEl) {
-      noticeEl.textContent = '(' + (b.notice_unread || 0) + ')';
+      noticeEl.textContent = '(' + noticeCount + ')';
     }
     if (reportEl) {
-      reportEl.textContent = '(' + (b.report_unread || 0) + ')';
+      reportEl.textContent = '(' + reportCount + ')';
     }
   }
 
@@ -294,6 +308,15 @@
     renderItems();
     renderUpcomingBanner();
   });
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      renderItems();
+      renderUpcomingBanner();
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang'],
+    });
+  }
 
   loadNotifications();
 })();
